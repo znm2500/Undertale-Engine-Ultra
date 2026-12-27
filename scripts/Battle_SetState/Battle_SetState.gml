@@ -2,6 +2,11 @@
 function Battle_SetState() {
 	var STATE=argument[0];
 
+	// 离开当前回合时清空紫魂轨道，下一回合的准备事件可以重新铺线。
+	if (battle._state == BATTLE_STATE.IN_TURN) {
+		with (battle_soul_purple) ClearPoints();
+	}
+
 	battle._state=STATE;
 
 	//菜单

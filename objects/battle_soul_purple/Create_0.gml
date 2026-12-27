@@ -1,16 +1,22 @@
 event_inherited();
 image_blend = make_color_rgb(128, 0, 128);
-x_on = noone;
-y_on = noone;
-cross_step = 0;
-cross_start = noone;
-cross_target = noone;
 point = [];
-moving_direction = 0;
 
-
-x_index = 0;
-y_index = 0;
+function ClearPoints() {
+    for (var i = 0; i < array_length(point); i++) {
+        point[i].destroyed = 1;
+    }
+    array_resize(point, 0);
+    x_on = noone;
+    y_on = noone;
+    x_index = 0;
+    y_index = 0;
+    cross_start = noone;
+    cross_target = noone;
+    cross_step = 0;
+    moving_direction = 0;
+}
+ClearPoints();
 
 _crossable = function(xx, yy) {
     var able = 0;

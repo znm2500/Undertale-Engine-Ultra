@@ -7,21 +7,28 @@ function __Battle_RegisterBoard(_board) {
     return _board;
 }
 
+// GML callbacks do not capture the caller's local arguments. Compare the
+// registered struct directly so destroying one board leaves all others intact.
 function __Battle_RemoveBoard(_board) {
     if (!variable_global_exists("boards_array")) return;
-    var idx = array_find_index(global.boards_array, function(a, index) {
-        return a == _board;
-    });
-    if (idx != -1) array_delete(global.boards_array, idx, 1);
+    for (var i = 0; i < array_length(global.boards_array); i++) {
+        if (global.boards_array[i] == _board) {
+            array_delete(global.boards_array, i, 1);
+            return;
+        }
+    }
 }
 
-function __Battle_RemoveBoardController(_controller){
-	if (!variable_global_exists("boards_controller_array")) return;
-    var idx = array_find_index(global.boards_controller_array, function(a, index) {
-        return a == _controller;
-    });
-    if (idx != -1) array_delete(global.boards_controller_array, idx, 1);
+function __Battle_RemoveBoardController(_controller) {
+    if (!variable_global_exists("boards_controller_array")) return;
+    for (var i = 0; i < array_length(global.boards_controller_array); i++) {
+        if (global.boards_controller_array[i] == _controller) {
+            array_delete(global.boards_controller_array, i, 1);
+            return;
+        }
+    }
 }
+
 function __Battle_Iloop(_index, _list) {
     var _len = array_length(_list);
     if (_len <= 0) return 0;

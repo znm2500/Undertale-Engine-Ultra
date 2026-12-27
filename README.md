@@ -1,3 +1,15 @@
+## 📢 Announcement / 公告
+
+Hi everyone, I'm ZNM, the creator of Undertale Engine Ultra. I've seen more people using Ultra lately, and I know some of you ran into bugs or performance issues — sorry for not being around to help.
+
+From now on, if you have **optimization suggestions or bug reports** for Ultra, please [open an issue](https://github.com/znm2500/Undertale-Engine-Ultra/issues) — I'll check them regularly. The [online manual](https://znm2500.github.io/Undertale-Engine-Ultra/) will keep getting updated too. If enough people are interested, I can also set up a dedicated Discord server for Ultra users. Let me know!
+
+大家好，我是 ZNM，Undertale Engine Ultra 的作者。最近用 Ultra 的人越来越多，也有人遇到了 bug 和性能问题，之前没及时回应，抱歉。
+
+从现在起，如果你对 Ultra 有**优化建议或 bug 反馈**，欢迎[开 issue](https://github.com/znm2500/Undertale-Engine-Ultra/issues)，我会定期查看。[在线手册](https://znm2500.github.io/Undertale-Engine-Ultra/)也会持续更新。如果感兴趣的人多，我可以再开一个 Ultra 用户的 Discord 群，欢迎留言告诉我！
+
+---
+
 [English](#undertale-engine-ultra-english-version) | [中文](#undertale-engine-ultra-中文版)
 
 ---

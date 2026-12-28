@@ -1,3 +1,5 @@
+_bone_count = 0;
+_collect_bones = batch_bones;
 if (!surface_exists(_surface)) {
     _surface = surface_create(640, 480);
 }

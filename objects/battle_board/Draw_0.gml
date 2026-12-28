@@ -1,3 +1,5 @@
+_collect_bones = false;
+_flush_bones();
 for (var i = 0; i < array_length(global.boards_array); i++) {
     var board = global.boards_array[i];
     if (is_struct(board) && !board._destroyed) {

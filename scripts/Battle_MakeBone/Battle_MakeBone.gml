@@ -322,8 +322,8 @@ function Makebonecircle() {
     bone.size_y = V;
     bone.length = L;
     bone.rotate = II == undefined ? 0 : II;
-    bone.duration = argument[13] == undefined ? -1 : duration;
-    bone.rott = argument[14] == undefined ? 0 : duration;
+    bone.duration = argument[13] == undefined ? -1 : argument[13];
+    bone.rott = argument[14] == undefined ? 0 : argument[14];
     return bone;
 }
 /// @arg x,y,angle_x,angle_y,angle_z,rotate_x,rotate_y,rotate_z,scale_x,scale_y,scale_z,vspeed,hspeed,shape,type,out,*duration,*gap
@@ -411,4 +411,10 @@ function Battle_MakeBoneArrow() {
     }
 
     return bone;
+}
+
+// 工厂在 Create 后设置 duration。仅在寿命改变时启动倒计时，切换跟随不重置它。
+function __Battle_SetBulletLifetime() {
+    _last_duration = duration;
+    alarm[0] = duration < 0 ? -1 : max(1, duration / global.delta_time_factor);
 }

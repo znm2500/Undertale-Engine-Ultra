@@ -1,3 +1,4 @@
+if (duration != _last_duration) __Battle_SetBulletLifetime();
 if (!enable) {
     var phi = ((1 + sqrt(5)) / 2);
     

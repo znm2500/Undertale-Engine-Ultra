@@ -8,6 +8,8 @@ if (!_gui && _choice != -1) {
 
 // 2. 遍历所有字符数据
 var list_size = array_length(_char_data_list);
+var _last_target = undefined;
+var _bound = false;
 for (var i = 0; i < list_size; i++) {
     var char_data = _char_data_list[i];
     if (!char_data.gui) continue;
@@ -68,23 +70,30 @@ for (var i = 0; i < list_size; i++) {
     // --- 逻辑更新：物品栏裁剪 (Battle Board Clip) ---
     if (char_data.show_item && instance_exists(battle_board)) {
 
-        var _yy = y + char_data._xUnit[1] * char_data._deltaX + char_data._yUnit[1] * char_data._deltaY;
+        var _yy = round(_base_y);
         var _top = battle_board.y - battle_board.up + 5;
         var _bottom = _top + 80; // 64+16
-        var inside = (round(_yy) >= _top && round(_yy) <= _bottom);
-        if (!char_data._processed) {
-            if (!inside) char_data.alpha = 0;
+        var target_alpha = (_yy >= _top && _yy <= _bottom) ? 1 : 0;
+        if (char_data._clip_target != target_alpha) {
+            if (char_data._clip_target == -1) {
+                if (!target_alpha) char_data.alpha = 0;
+            } else {
+                Anim_Destroy(char_data, "alpha");
+            }
+            char_data._clip_target = target_alpha;
+            if (char_data.alpha != target_alpha) Anim_CreateTarget(char_data, "alpha", 0, 0, char_data.alpha, target_alpha, 6);
         }
-        var target_alpha = inside ? 1 : 0;
-        if (char_data.alpha != target_alpha) {
-            Anim_Create(char_data, "alpha", 0, 0, char_data.alpha, target_alpha - char_data.alpha, 6);
-        }
-        char_data._processed = true;
-
     }
-    // --- 设置目标 Surface ---
-    var has_surface = surface_exists(char_data.surface_target);
-    if (has_surface) surface_set_target(char_data.surface_target);
+    // 相邻字符共享目标，切换目标或离开本次 Draw 时再恢复。
+    if (char_data.surface_target != _last_target) {
+        if (_bound) surface_reset_target();
+        _last_target = char_data.surface_target;
+        _bound = surface_exists(_last_target);
+        if (_bound) {
+            if (instance_exists(battle_board) && _last_target == battle_board._surface) battle_board._flush_bones();
+            surface_set_target(_last_target);
+        }
+    }
 
     draw_set_halign(char_data.halign);
     draw_set_valign(char_data.valign);
@@ -176,5 +185,5 @@ for (var i = 0; i < list_size; i++) {
 
     }
 
-    if (has_surface) surface_reset_target();
 }
+if (_bound) surface_reset_target();

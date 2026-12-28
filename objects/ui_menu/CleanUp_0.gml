@@ -25,7 +25,8 @@ if (instance_exists(_inst_stat_1)) {
 if (instance_exists(_inst_phone)) {
     instance_destroy(_inst_phone);
 }
-surface_free(_surface);
+if (surface_exists(_surface)) surface_free(_surface);
+if (surface_exists(_surface_text)) surface_free(_surface_text);
 if (instance_exists(char_player)) {
     char_player._moveable_menu = true;
 }

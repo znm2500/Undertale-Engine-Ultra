@@ -18,14 +18,12 @@ if (STATE == BATTLE_STATE.TURN_PREPARATION || STATE == BATTLE_STATE.IN_TURN) {
         y += 0.01;
     }
 }
-if (STATE = BATTLE_STATE.IN_TURN && !global.classic_ui) {
-    if (Input_IsHeld(INPUT.CANCEL)) {
-        index = 1;
-        if (light_size != 1) Anim_Create(id, "light_size", 0, 0, light_size, 1 - light_size, 5);
-    } else {
-        if (light_size != 0) Anim_Create(id, "light_size", 0, 0, light_size, -light_size, 5);
-        index = 0;
-
+if (STATE == BATTLE_STATE.IN_TURN && !global.classic_ui) {
+    var _light = Input_IsHeld(INPUT.CANCEL) ? 1 : 0;
+    if (index != _light || (light_size != _light && !Anim_IsExists(id, "light_size"))) {
+        index = _light;
+        Anim_Destroy(id, "light_size");
+        if (light_size != _light) Anim_CreateTarget(id, "light_size", 0, 0, light_size, _light, 5);
     }
 }
 

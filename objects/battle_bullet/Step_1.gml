@@ -1,5 +1,5 @@
+if (duration != _last_duration) __Battle_SetBulletLifetime();
 if (!processed) {
-    alarm[0] = duration/global.delta_time_factor;
     if (follow) {
         direction = 0;
         speed = 0;

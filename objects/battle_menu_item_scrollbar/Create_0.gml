@@ -10,6 +10,7 @@ yy1 = y - 10 * floor(1 / 2) - 10 - _arrow;
 yy2 = y - 10 * floor(1 / 2) + 10 * 1 + _arrow;
 yy = [0, 0, 0, 0, 0, 0, 0, 0];
 yd = global.classic_ui ? y - 10 * floor(NUMBER / 2) : y;
+_yd_target = yd;
 if (!global.classic_ui) {
     Anim_Create(id, "alpha", ANIM_TWEEN.CUBIC, ANIM_EASE.OUT, 0, 1, 20);
     Anim_Create(id, "yy1", ANIM_TWEEN.CUBIC, ANIM_EASE.OUT, yy1, y - 10 * floor(NUMBER / 2) - 10 - _arrow - yy1, 20);

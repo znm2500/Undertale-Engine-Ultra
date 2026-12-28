@@ -4,6 +4,7 @@ follow = 0;
 _y = y;
 _x = x;
 duration = -1;
+_last_duration = -1;
 auto_destroy = 0;
 out = 0;
 _vspeed = vspeed;

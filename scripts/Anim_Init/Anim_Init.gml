@@ -296,6 +296,13 @@ function Anim_Destroy(target, var_name = undefined) {
     return (success);
 }
 
+// 在批量销毁实例后只扫描一次。类型 7 绑定具体实例，类型 3 绑定对象资源。
+function __Anim_PruneMissingInstances() {
+    global._anim_data = array_filter(global._anim_data, function(_anim) {
+        return _anim.target_type != 7 || instance_exists(_anim.target);
+    });
+}
+
 function Anim_SetSingleSpeed(target, var_name, single_speed) {
     var ease_list = global._anim_data;
     var success = false;

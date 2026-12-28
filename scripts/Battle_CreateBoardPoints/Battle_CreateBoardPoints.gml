@@ -86,7 +86,8 @@ function Battle_CreateBoardPoints(x, y, board_depth = 0, angle = 0, rotate = 0, 
             }
             if (isAllHor) return false;
 
-            var intersections = [], count = 0;
+            // 只需要左侧交点数的奇偶性，并保留原来右边界不计入的规则。
+            var isInside = false, hasRight = false;
             prev = _listVertex[size - 1];
             for (var i = 0; i < size; i++) {
                 cur = _listVertex[i];
@@ -96,8 +97,9 @@ function Battle_CreateBoardPoints(x, y, board_depth = 0, angle = 0, rotate = 0, 
                     if (trend != prevTrend || !prevHasIntersection) {
                         if (yy >= min(prev[1], cur[1]) && yy <= max(prev[1], cur[1])) {
                             hasIntersection = true;
-                            intersections[count] = prev[0] + (cur[0] - prev[0]) * (yy - prev[1]) / (cur[1] - prev[1]);
-                            count++;
+                            var hitX = prev[0] + (cur[0] - prev[0]) * (yy - prev[1]) / (cur[1] - prev[1]);
+                            if (hitX > xx) hasRight = true;
+                            else isInside = !isInside;
                         }
                     }
                     if (trend != prevTrend) prevTrend = trend;
@@ -105,15 +107,7 @@ function Battle_CreateBoardPoints(x, y, board_depth = 0, angle = 0, rotate = 0, 
                 }
                 prev = cur;
             }
-            if (count == 0) return false;
-
-            array_sort(intersections, true);
-            var isInside = false;
-            for (var i = 0; i < count; i++) {
-                if (intersections[i] > xx) return isInside;
-                isInside = !isInside;
-            }
-            return false;
+            return hasRight && isInside;
         },
 
         limit: function(_x, _y, _listVertex = cover ? listVertex_Outline : listVertex) {
@@ -380,6 +374,10 @@ function Battle_CreateBoardRect(x, y, up, down, left, right, board_depth = 0, an
     rect.rect = 1;
     rect.update = method(rect, function() {
         self.angle += self.rotate;
+        // 顶点使用局部坐标，平移和旋转不会改变轮廓或三角剖分。
+        if (array_length(self.listVertex) == 4
+            && self.listVertex[0][0] == -self.left && self.listVertex[0][1] == -self.up
+            && self.listVertex[2][0] == self.right && self.listVertex[2][1] == self.down) return;
         self.listVertex = [
             [-self.left, -self.up],
             [self.right, -self.up],
@@ -408,6 +406,12 @@ function Battle_CreateBoardEllipse(x, y, radius_x, radius_y, board_depth = 0, an
         radius_x: radius_x,
         radius_y: radius_y,
         precision: 360,
+        _segments: 0,
+        _cache_rx: 0,
+        _cache_ry: 0,
+        _cache_angle: 0,
+        _inner: [],
+        _outer: [],
         angle: angle,
         rotate: rotate,
         cover: cover,
@@ -439,30 +443,57 @@ function Battle_CreateBoardEllipse(x, y, radius_x, radius_y, board_depth = 0, an
             return [_x * mul + x, _y * mul + y];
         },
 
+        // 边框和两次遮罩共享同一组局部坐标。移动圆心无需重算顶点。
+        _updateRings: function() {
+            var segments = max(3, floor(precision));
+            if (_segments == segments && _cache_rx == radius_x && _cache_ry == radius_y && _cache_angle == angle) return;
+            _segments = segments;
+            _cache_rx = radius_x;
+            _cache_ry = radius_y;
+            _cache_angle = angle;
+            var cs = dcos(-angle), sn = dsin(-angle);
+            for (var i = 0; i <= segments; i++) {
+                var theta = i * 360 / segments;
+                var dx = lengthdir_x(radius_x, theta), dy = lengthdir_y(radius_y, theta);
+                var k = 2 * i;
+                _inner[k] = dx * cs - dy * sn;
+                _inner[k + 1] = dx * sn + dy * cs;
+                dx = lengthdir_x(radius_x + 5, theta);
+                dy = lengthdir_y(radius_y + 5, theta);
+                _outer[k] = dx * cs - dy * sn;
+                _outer[k + 1] = dx * sn + dy * cs;
+            }
+        },
+
+        _drawInner: function() {
+            draw_primitive_begin(pr_trianglefan);
+            draw_vertex(x, y);
+            for (var k = 0; k <= 2 * _segments; k += 2) {
+                draw_vertex(x + _inner[k], y + _inner[k + 1]);
+            }
+            draw_primitive_end();
+        },
+
         replaceSurfaceAlpha: function() {
+            _updateRings();
             gpu_set_colorwriteenable(false, false, false, true);
             gpu_set_blendenable(false);
             surface_set_target(battle_board._surface_mask);
             draw_set_alpha(!cover);
-            draw_primitive_begin(pr_trianglefan);
-            draw_vertex(x, y);
-            for (var i = 0; i <= precision; i++) {
-                var pos = RotateAround(x, y, x + lengthdir_x(radius_x, i * 360 / precision), y + lengthdir_y(radius_y, i * 360 / precision), x, y, angle);
-                draw_vertex(pos[0], pos[1]);
-            }
-            draw_primitive_end();
+            _drawInner();
             surface_reset_target();
             gpu_set_blendenable(true);
             gpu_set_colorwriteenable(true, true, true, true);
         },
 
         drawBorder: function() {
+            _updateRings();
             surface_set_target(cover ? battle_board._surface_board_cover : battle_board._surface_board_extra);
             draw_primitive_begin(pr_trianglefan);
-            draw_vertex_color(x, y, battle_board.color_frame, battle_board.alpha_frame);
-            for (var i = 0; i <= precision; i++) {
-                var pos = RotateAround(x, y, x + lengthdir_x(radius_x + 5, i * 360 / precision), y + lengthdir_y(radius_y + 5, i * 360 / precision), x, y, angle);
-                draw_vertex_color(pos[0], pos[1], battle_board.color_frame, battle_board.alpha_frame);
+            var col = battle_board.color_frame, opacity = battle_board.alpha_frame;
+            draw_vertex_color(x, y, col, opacity);
+            for (var k = 0; k <= 2 * _segments; k += 2) {
+                draw_vertex_color(x + _outer[k], y + _outer[k + 1], col, opacity);
             }
             draw_primitive_end();
             surface_reset_target();
@@ -470,13 +501,7 @@ function Battle_CreateBoardEllipse(x, y, radius_x, radius_y, board_depth = 0, an
             gpu_set_blendenable(false);
             surface_set_target(!cover ? battle_board._surface_board_cover : battle_board._surface_board_extra);
             draw_set_alpha(0);
-            draw_primitive_begin(pr_trianglefan);
-            draw_vertex(x, y);
-            for (var i = 0; i <= precision; i++) {
-                var pos = RotateAround(x, y, x + lengthdir_x(radius_x, i * 360 / precision), y + lengthdir_y(radius_y, i * 360 / precision), x, y, angle);
-                draw_vertex(pos[0], pos[1]);
-            }
-            draw_primitive_end();
+            _drawInner();
             surface_reset_target();
             gpu_set_blendenable(true);
             gpu_set_colorwriteenable(true, true, true, true);
@@ -546,9 +571,8 @@ function Battle_CreateBoardRoundrect(x, y, size, corner_radius, board_depth = 0,
             vrect.board_depth = board_depth;
 
             // -1 是补偿边框厚度的经验偏移，使圆与矩形边缘贴合
-            var circles = [circle_0, circle_1, circle_2, circle_3];
             for (var i = 0; i < 4; i++) {
-                var c = circles[i];
+                var c = _circles[i];
                 c.radius_x = corner_radius;
                 c.radius_y = corner_radius;
                 c.x = x + lengthdir_x(corner_dist, angle + 45 + 90 * i) - 1;
@@ -571,6 +595,7 @@ function Battle_CreateBoardRoundrect(x, y, size, corner_radius, board_depth = 0,
         }
     };
 
+    roundrect._circles = [roundrect.circle_0, roundrect.circle_1, roundrect.circle_2, roundrect.circle_3];
     array_push(global.boards_controller_array, roundrect);
     return roundrect;
 }

@@ -28,13 +28,20 @@ switch(type)
         break;
 }
 
-if(out = 0){
-	depth = DEPTH_BATTLE.BULLET;
-	surface_set_target(Battle_GetBoardSurface());{
-		draw_self();
-	}surface_reset_target();
-}
-else{
-	depth = DEPTH_BATTLE.BULLET_OUTSIDE_LOW;
-	draw_self();
+if (!out) {
+    // 只合并默认层的普通骨头，其他弹幕保留原来的即时绘制路径。
+    if (object_index == battle_bullet_bone && depth == DEPTH_BATTLE.BULLET
+        && battle_board._collect_bones && shader_current() == -1
+        && gpu_get_blendenable() && gpu_get_blendmode() == bm_normal
+        && surface_get_target() == application_surface) {
+        battle_board._bone_queue[battle_board._bone_count++] = id;
+    } else {
+        if (depth != DEPTH_BATTLE.BULLET) depth = DEPTH_BATTLE.BULLET;
+        surface_set_target(Battle_GetBoardSurface());
+        draw_self();
+        surface_reset_target();
+    }
+} else {
+    if (depth != DEPTH_BATTLE.BULLET_OUTSIDE_LOW) depth = DEPTH_BATTLE.BULLET_OUTSIDE_LOW;
+    draw_self();
 }

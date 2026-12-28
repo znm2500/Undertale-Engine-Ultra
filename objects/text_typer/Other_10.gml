@@ -58,7 +58,7 @@ if(_char != " " && _char != "　"){
         halign: _halign,
         valign: _valign,
         rainbow: _rainbow,
-		_processed:0,
+        _clip_target: -1,
         surface_target: _surface_target,
         _line: _line,
         _deltaX: _char_x + OFFSET_X,

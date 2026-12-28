@@ -260,7 +260,12 @@ if (!global.classic_ui) {
             //上/下
             with(text_typer) {
                 _surface_target = Battle_GetBoardSurface();
-                if (round(y) != battle_board.y - battle_board.up - 5 + 20 - 32 * battle._menu_choice_item_first) Anim_Create(id, "y", ANIM_TWEEN.CUBIC, ANIM_EASE.OUT, id.y, battle_board.y - battle_board.up - 5 + 20 - 32 * battle._menu_choice_item_first - id.y, 20);
+                var _target_y = battle_board.y - battle_board.up + 15 - 32 * battle._menu_choice_item_first;
+                if (_item_target_y != _target_y) {
+                    _item_target_y = _target_y;
+                    Anim_Destroy(id, "y");
+                    if (y != _target_y) Anim_CreateTarget(id, "y", ANIM_TWEEN.CUBIC, ANIM_EASE.OUT, y, _target_y, 20);
+                }
             }
             if (Input_IsPressed(INPUT.UP)) {
                 var slot = Battle_GetMenuChoiceItem() - 1;

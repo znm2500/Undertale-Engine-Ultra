@@ -1,31 +1,26 @@
 event_inherited();
 
-if (!global.classic_ui) {
-    switch (dir) {
-        case 0:
-            Anim_Create(id, "image_angle", ANIM_TWEEN.CUBIC, ANIM_EASE.OUT, image_angle, 90 - image_angle, 10);
-            break;
-        case 90:
-            Anim_Create(id, "image_angle", ANIM_TWEEN.CUBIC, ANIM_EASE.OUT, image_angle, 180 - image_angle, 10);
-            break;
-        case 180:
-            Anim_Create(id, "image_angle", ANIM_TWEEN.CUBIC, ANIM_EASE.OUT, image_angle, -90 - image_angle, 10);
-            break;
-        case 270:
-            Anim_Create(id, "image_angle", ANIM_TWEEN.CUBIC, ANIM_EASE.OUT, image_angle, 0 - image_angle, 10);
-            break;
+var _target = undefined;
+switch (dir) {
+    case 0:   _target = 90;  break;
+    case 90:  _target = 180; break;
+    case 180: _target = -90; break;
+    case 270: _target = 0;   break;
+}
+if (!is_undefined(_target)) {
+    if (_gravity_angle != _target) {
+        _gravity_angle = _target;
+        Anim_Destroy(id, "image_angle");
+        if (!global.classic_ui && image_angle != _target) {
+            Anim_CreateTarget(id, "image_angle", ANIM_TWEEN.CUBIC, ANIM_EASE.OUT, image_angle, _target, 10);
+        }
     }
-} else {
-    switch (dir) {
-        case 0:   image_angle = 90;  break;
-        case 90:  image_angle = 180; break;
-        case 180: image_angle = -90; break;
-        case 270: image_angle = 0;   break;
-    }
+    if (global.classic_ui) image_angle = _target;
 }
 
 if (Battle_GetState() == BATTLE_STATE.IN_TURN && moveable) {
-    var SPD = Player_GetSpdTotal();
+    var _base_speed = Player_GetSpdTotal();
+    var SPD = _base_speed;
     SPD = (Input_IsHeld(INPUT.CANCEL) ? SPD / 2 : SPD);
 
     var dtf = delta_time / 1000000 * GAME_FPS;
@@ -46,7 +41,7 @@ if (Battle_GetState() == BATTLE_STATE.IN_TURN && moveable) {
             case 270:
                 repeat(5 * SPD) {
                     if (!position_meeting(x - sprite_width / 2, y, block)) {
-                        x -= Player_GetSpdTotal() / 10 * global.delta_time_factor;
+                        x -= _base_speed / 10 * global.delta_time_factor;
                     } else {
                         x = xprevious;
                     }
@@ -67,7 +62,7 @@ if (Battle_GetState() == BATTLE_STATE.IN_TURN && moveable) {
             case 270:
                 repeat(5 * SPD) {
                     if (!position_meeting(x + sprite_width / 2, y, block)) {
-                        x += Player_GetSpdTotal() / 10 * global.delta_time_factor;
+                        x += _base_speed / 10 * global.delta_time_factor;
                     } else {
                         x = xprevious;
                     }
@@ -88,7 +83,7 @@ if (Battle_GetState() == BATTLE_STATE.IN_TURN && moveable) {
             case 180:
                 repeat(5 * SPD) {
                     if (!position_meeting(x, y - sprite_height / 2, block)) {
-                        y -= Player_GetSpdTotal() / 10 * global.delta_time_factor;
+                        y -= _base_speed / 10 * global.delta_time_factor;
                     } else {
                         y = yprevious;
                     }
@@ -109,7 +104,7 @@ if (Battle_GetState() == BATTLE_STATE.IN_TURN && moveable) {
             case 180:
                 repeat(5 * SPD) {
                     if (!position_meeting(x, y + sprite_height / 2, block)) {
-                        y += Player_GetSpdTotal() / 10 * global.delta_time_factor;
+                        y += _base_speed / 10 * global.delta_time_factor;
                     } else {
                         y = yprevious;
                     }

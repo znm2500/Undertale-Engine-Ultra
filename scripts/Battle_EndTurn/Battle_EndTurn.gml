@@ -24,6 +24,13 @@ function Battle_EndTurn() {
 			}
 		}
 	
+		// 骨墙预警框不继承 battle_bullet，提前结束时也要清掉预警和延迟效果。
+		with (bone_box) instance_destroy();
+		with (bone_box_round) instance_destroy();
+		__Anim_PruneMissingInstances();
+		with (shaker) {
+			if (!object_exists(target) && !instance_exists(target)) instance_destroy();
+		}
 		Battle_GotoNextState();
 		return true;
 	}else{

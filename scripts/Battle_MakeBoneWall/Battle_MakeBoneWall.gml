@@ -1,4 +1,10 @@
+// 回收动画在 pause + 16 + duration 时开始，持续 16 帧。Alarm 早于普通 Step 执行。
+function __Battle_BoneWallLifetime(pause, duration) {
+    return duration == -1 ? -1 : pause + 16 + duration + 16 + 1;
+}
+
 function Battle_MakeBoneWallBottom(pause, length, duration, type = 0, follow_board = 0) {
+    var _lifetime = __Battle_BoneWallLifetime(pause, duration);
 
     var SPR_HEIGHT = max(sprite_get_height(spr_bone), sprite_get_height(spr_bone)) + 1;
     var ii = 0;
@@ -6,11 +12,7 @@ function Battle_MakeBoneWallBottom(pause, length, duration, type = 0, follow_boa
     for (i = -3; i < ((battle_board.left + battle_board.right) + SPR_HEIGHT); i += SPR_HEIGHT) {
         ii += 1;
 
-        if (duration != -1) {
-            b[ii] = Battle_MakeBone(((battle_board.x - battle_board.left) + i), (((battle_board.y + battle_board.down) + (length / 2)) + 5), length, 0, 0, type, 0, 90, 0, 0, ((duration + (pause * 2)) + 24), follow_board, follow_board);
-        } else {
-            b[ii] = Battle_MakeBone(((battle_board.x - battle_board.left) + i), (((battle_board.y + battle_board.down) + (length / 2)) + 5), length, 0, 0, type, 0, 90, 0, 0, duration, follow_board, follow_board);
-        }
+        b[ii] = Battle_MakeBone(((battle_board.x - battle_board.left) + i), (((battle_board.y + battle_board.down) + (length / 2)) + 5), length, 0, 0, type, 0, 90, 0, 0, _lifetime, follow_board, follow_board);
 
         with(b[ii]) {
             a = instance_create_depth(0, 0, 0, shaker);
@@ -53,6 +55,7 @@ function Battle_MakeBoneWallBottom(pause, length, duration, type = 0, follow_boa
 }
 
 function Battle_MakeBoneWallLeft(pause, length, duration, type = 0, follow_board = false) {
+    var _lifetime = __Battle_BoneWallLifetime(pause, duration);
 
     var SPR_HEIGHT = max(sprite_get_height(spr_bone), sprite_get_height(spr_bone)) + 1;
     var ii = 0;
@@ -60,11 +63,7 @@ function Battle_MakeBoneWallLeft(pause, length, duration, type = 0, follow_board
     for (i = 0; i < ((battle_board.up + battle_board.down) + SPR_HEIGHT); i += SPR_HEIGHT) {
         ii += 1;
 
-        if (duration != -1) {
-            b[ii] = Battle_MakeBone((((battle_board.x - battle_board.left) - (length / 2)) - 5), ((battle_board.y - battle_board.up) + i), length, 0, 0, type, 0, 0, 0, 0, ((duration + (pause * 2)) + 24), follow_board, follow_board);
-        } else {
-            b[ii] = Battle_MakeBone((((battle_board.x - battle_board.left) - (length / 2)) - 5), ((battle_board.y - battle_board.up) + i), length, 0, 0, type, 0, 0, 0, duration, follow_board, follow_board);
-        }
+        b[ii] = Battle_MakeBone((((battle_board.x - battle_board.left) - (length / 2)) - 5), ((battle_board.y - battle_board.up) + i), length, 0, 0, type, 0, 0, 0, 0, _lifetime, follow_board, follow_board);
         with(b[ii]) {
             a = instance_create_depth(0, 0, 0, shaker);
 
@@ -106,17 +105,14 @@ function Battle_MakeBoneWallLeft(pause, length, duration, type = 0, follow_board
 }
 
 function Battle_MakeBoneWallRight(pause, length, duration, type = 0, follow_board = false) {
+    var _lifetime = __Battle_BoneWallLifetime(pause, duration);
 
     var SPR_HEIGHT = max(sprite_get_height(spr_bone), sprite_get_height(spr_bone)) + 1;
     var ii = 0;
 
     for (i = 0; i < ((battle_board.up + battle_board.down) + SPR_HEIGHT); i += SPR_HEIGHT) {
         ii += 1;
-        if (duration != -1) {
-            b[ii] = Battle_MakeBone((((battle_board.x + battle_board.right) + (length / 2)) + 5), ((battle_board.y - battle_board.up) + i), length, 0, 0, type, 0, 180, 0, 0, ((duration + (pause * 2)) + 24), follow_board, follow_board);
-        } else {
-            b[ii] = Battle_MakeBone((((battle_board.x + battle_board.right) + (length / 2)) + 5), ((battle_board.y - battle_board.up) + i), length, 0, 0, type, 0, 180, 0, 0, duration, follow_board, follow_board);
-        }
+        b[ii] = Battle_MakeBone((((battle_board.x + battle_board.right) + (length / 2)) + 5), ((battle_board.y - battle_board.up) + i), length, 0, 0, type, 0, 180, 0, 0, _lifetime, follow_board, follow_board);
         with(b[ii]) {
             a = instance_create_depth(0, 0, 0, shaker);
             if (!follow_board) {
@@ -155,17 +151,14 @@ function Battle_MakeBoneWallRight(pause, length, duration, type = 0, follow_boar
 }
 
 function Battle_MakeBoneWallTop(pause, length, duration, type = 0, follow_board = false) {
+    var _lifetime = __Battle_BoneWallLifetime(pause, duration);
 
     var SPR_HEIGHT = max(sprite_get_height(spr_bone), sprite_get_height(spr_bone)) + 1;
     var ii = 0;
 
     for (i = -3; i < ((battle_board.left + battle_board.right) + SPR_HEIGHT); i += SPR_HEIGHT) {
         ii += 1;
-        if (duration != -1) {
-            b[ii] = Battle_MakeBone(((battle_board.x - battle_board.left) + i), (((battle_board.y - battle_board.up) - (length / 2)) - 5), length, 0, 0, type, 0, -90, 0, 0, ((duration + (pause * 2)) + 24), follow_board, follow_board);
-        } else {
-            b[ii] = Battle_MakeBone(((battle_board.x - battle_board.left) + i), (((battle_board.y - battle_board.up) - (length / 2)) - 5), length, 0, 0, type, 0, -90, 0, 0, duration, follow_board, follow_board);
-        }
+        b[ii] = Battle_MakeBone(((battle_board.x - battle_board.left) + i), (((battle_board.y - battle_board.up) - (length / 2)) - 5), length, 0, 0, type, 0, -90, 0, 0, _lifetime, follow_board, follow_board);
         with(b[ii]) {
             a = instance_create_depth(0, 0, 0, shaker);
             if (!follow_board) {
@@ -204,8 +197,10 @@ function Battle_MakeBoneWallTop(pause, length, duration, type = 0, follow_board 
 }
 
 function Battle_MakeBoneWallRound(rotatespeed, radius, type, pause, duration = -1) {
+    var _lifetime = __Battle_BoneWallLifetime(pause, duration);
 
     var bone = Makebonecircle(round((battle_board.down + battle_board.right + battle_board.left + battle_board.up) / 22), 0, type, battle_board.x, battle_board.y, (battle_board.down + battle_board.right + battle_board.left + battle_board.up) / 2, (battle_board.down + battle_board.right + battle_board.left + battle_board.up) / 2, 0, 0, 1, rotatespeed);
+    bone.duration = _lifetime;
 
     Anim_Create(bone, "length", 0, 0, 0, 2 * (bone.size_x - radius - 5), 16, pause);
 

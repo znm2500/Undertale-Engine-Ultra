@@ -1,6 +1,7 @@
 event_inherited();
 moveable = 1;
 dir = 270;
+_gravity_angle = undefined;
 move = 0;
 impact = 0;
 on_block = 0;

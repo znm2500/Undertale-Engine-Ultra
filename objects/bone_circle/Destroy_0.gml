@@ -1,2 +1,3 @@
-for (i = 0; i < (number + 1); i += 1)
-    instance_destroy(bone[i]);
+for (var i = 0; i < array_length(bone); i++) {
+    if (instance_exists(bone[i])) instance_destroy(bone[i]);
+}

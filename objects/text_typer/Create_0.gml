@@ -47,6 +47,7 @@ _choice_switch_direction = 0; // 0 为左右，1 为上下
 _choice_switch_key = [INPUT.LEFT, INPUT.RIGHT];
 _choice_switch_sound = true;
 _show_item = 0;
+_item_target_y = undefined;
 
 // text_single args
 _font = 0;
@@ -153,6 +154,7 @@ function ChangeText(text) {
     _position_follow = true;
     _audio_clear = true;
     _show_item = 0;
+    _item_target_y = undefined;
     _choice = -1;
     _choice_x[0] = 0;
     _choice_y[0] = 0;

@@ -1,4 +1,5 @@
 number = 10;
+bone = [];
 size_x = 100;
 size_y=100;
 length = 100;

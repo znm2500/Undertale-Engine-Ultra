@@ -16,6 +16,8 @@ for (var i = array_length(global.boards_controller_array) - 1; i >= 0; i--) {
 	controller.update();
 }
 
+var _needs_sort = false;
+var _next = undefined;
 for (var i = array_length(global.boards_array) - 1; i >= 0; i--) {
 	var board = global.boards_array[i];
 	if (!is_struct(board) || board._destroyed) {
@@ -23,6 +25,8 @@ for (var i = array_length(global.boards_array) - 1; i >= 0; i--) {
 		continue;
 	}
 	board.update();
+    if (!is_undefined(_next) && func_boardsort(board, _next) > 0) _needs_sort = true;
+    _next = board;
 }
 
-array_sort(global.boards_array, func_boardsort);
+if (_needs_sort) array_sort(global.boards_array, func_boardsort);

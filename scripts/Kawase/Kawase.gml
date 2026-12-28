@@ -18,22 +18,20 @@ function Kawase(_width, _height, _maxIterations) constructor {
             __texelHeight: 1,
         }
 
+        // GetSurface 和 Blur 按实际使用的层数创建 Surface。
         __surfaceArray[@_i] = _struct;
-        __CheckSurface(_struct);
 
         _w = _w div 2;
         _h = _h div 2; ++_i;
     }
 
-    // --- 基础方法保持不变 ---
-
     static Destroy = function() {
         if (__destroyed) return;
         __destroyed = true;
 
-        var _i = 0;
-        repeat(array_length(__surfaceArray)) {
-            surface_free(__surfaceArray[_i].__surface); ++_i;
+        for (var _i = 0; _i < array_length(__surfaceArray); ++_i) {
+            var _surface = __surfaceArray[_i].__surface;
+            if (surface_exists(_surface)) surface_free(_surface);
         }
     }
 

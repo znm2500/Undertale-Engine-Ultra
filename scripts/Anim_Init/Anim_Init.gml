@@ -919,12 +919,16 @@ function Anim_GetValue(TWEEN, EASE, TIME) {
     case ANIM_TWEEN.CUSTOM:
         var ac = animcurve_get(EASE[0]);
         var channel = animcurve_get_channel(ac, EASE[1]);
-        r = animcurve_channel_evaluate(channel, TIME) break;
+        r = animcurve_channel_evaluate(channel, TIME);
         break;
     case ANIM_TWEEN.BEZIER:
-        var bezier = EASE[0];
-        var bezier_value = Bezier_GetValue(bezier, TIME);
-        var bezier = [EASE[1]];
+        // [曲线, 分量] 按路径参数取坐标。单独传入曲线时，横轴表示时间。
+        if (is_array(EASE)) {
+            var _point = Bezier_GetValue(EASE[0], clamp(TIME, 0, 1) * 100);
+            r = _point[EASE[1]];
+        } else {
+            r = Bezier_GetEase(EASE, TIME);
+        }
         break;
     }
 
@@ -947,6 +951,7 @@ function Bezier_AddPoint(bezier, x, y) {
     return (array_push(bezier[$ "points"], [x, y]));
 }
 
+/// @param step 路径参数的百分比（0 到 100），返回 [x, y]。
 function Bezier_GetValue(bezier, step) {
     var startPoint = bezier[$ "startPoint"];
     var lastPoint = bezier[$ "lastPoint"];
@@ -978,6 +983,37 @@ function Bezier_GetValue(bezier, step) {
     }
     return (tempPoints[0]);
 }
+
+/// @description 以时间 X 求进度 Y。曲线从 (0,0) 到 (1,1)，X 必须单调，Y 允许超调。
+/// @param bezier Bezier_CreateStruct 创建的曲线
+/// @param progress 归一化时间（0 到 1）
+function Bezier_GetEase(bezier, progress) {
+    if (progress <= 0) return 0;
+    if (progress >= 1) return 1;
+    var _points = bezier.points;
+    var _count = array_length(_points);
+    if (_count == 0) return progress;
+    var _lo = 0, _hi = 1, _t = 0, _u = 0;
+    if (_count == 2) {
+        // 编辑器的三次曲线避免在二分查找的每一步创建临时点数组。
+        var _a = _points[0], _b = _points[1];
+        repeat (24) {
+            _t = (_lo + _hi) * 0.5;
+            _u = 1 - _t;
+            var _x = 3 * _u * _u * _t * _a[0] + 3 * _u * _t * _t * _b[0] + _t * _t * _t;
+            if (_x > progress) _hi = _t; else _lo = _t;
+        }
+        return 3 * _u * _u * _t * _a[1] + 3 * _u * _t * _t * _b[1] + _t * _t * _t;
+    }
+    var _sample;
+    repeat (24) {
+        _t = (_lo + _hi) * 0.5;
+        _sample = Bezier_GetValue(bezier, _t * 100);
+        if (_sample[0] > progress) _hi = _t; else _lo = _t;
+    }
+    return _sample[1];
+}
+
 function Animator(tween_default = ANIM_TWEEN.LINEAR, ease_default = ANIM_EASE.IN_OUT) constructor {
     array_push(global._animators, self);
     patterns = [];

@@ -10,6 +10,14 @@ From now on, if you have **optimization suggestions or bug reports** for Ultra, 
 
 ---
 
+## Credits / 署名
+
+The blaster system in this project comes from **Cheetos Engine** (Cheetos Edition), which is licensed under **AGPL-3.0**. Credit and the AGPL-3.0 license notice for that code are retained, including the `//code from cheetos engine` note in the source. Thanks to the Cheetos Engine authors!
+
+本项目中的 blaster（骷髅炮）系统来自 **Cheetos Engine**（Cheetos Edition），该项目遵循 **AGPL-3.0** 协议。这部分代码的署名与 AGPL-3.0 协议声明予以保留，源码中也留有 `//code from cheetos engine` 标注。感谢 Cheetos Engine 的作者！
+
+---
+
 [English](#undertale-engine-ultra-english-version) | [中文](#undertale-engine-ultra-中文版)
 
 ---

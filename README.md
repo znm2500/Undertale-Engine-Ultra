@@ -10,6 +10,14 @@ From now on, if you have **optimization suggestions or bug reports** for Ultra, 
 
 ---
 
+## 🛠️ Companion Tool / 配套工具
+
+**[UTEU Bullet Editor](https://github.com/znm2500/UTEU-Bullet-Editor)** — a desktop bullet pattern editor for Undertale Engine Ultra, with timeline arrangement, live preview, batch generation and emitter presets. It exports GML and YYMPS for use in your GameMaker project. Illustrated guide: https://znm2500.github.io/UTEU-Bullet-Editor/
+
+**[UTEU 弹幕编辑器](https://github.com/znm2500/UTEU-Bullet-Editor)** —— 给 Undertale Engine Ultra 用的桌面弹幕编辑器，支持时间轴编排、实时预览、批量生成和发射器预设，可导出 GML 和 YYMPS 接入 GameMaker 工程。图解教程：https://znm2500.github.io/UTEU-Bullet-Editor/
+
+---
+
 ## Credits / 署名
 
 The blaster system in this project comes from **Cheetos Engine** (Cheetos Edition), which is licensed under **AGPL-3.0**. Credit and the AGPL-3.0 license notice for that code are retained, including the `//code from cheetos engine` note in the source. Thanks to the Cheetos Engine authors!

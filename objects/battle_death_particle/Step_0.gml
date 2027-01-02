@@ -1,16 +1,20 @@
-if(_line<480){
-	repeat(4){
-		var X=0;
-		repeat(640/2){
-			if(position_meeting(X,_line,_inst)){
-				part_particles_create(_ps,X,_line,_p,1);
-			}
-			X+=2;
-		}
-		_line+=2;
-	}
+if (_ps == -1) exit;
+if (!instance_exists(_inst)) {
+    instance_destroy();
+    exit;
 }
 
-if(instance_exists(_inst)&&_line>y-sprite_get_yoffset(sprite)*scale_y+sprite_get_height(sprite)*scale_y&&part_particles_count(_ps)==0){
-	instance_destroy();
+// 只扫描精灵的碰撞范围。扫完后等最后一批粒子淡出。
+var left_edge = max(0, _inst.bbox_left);
+var right_edge = min(room_width - 1, _inst.bbox_right);
+var bottom = min(room_height - 1, _inst.bbox_bottom);
+repeat (4) {
+    if (_line > bottom) break;
+    for (var px = left_edge; px <= right_edge; px += 2) {
+        if (position_meeting(px, _line, _inst)) {
+            part_particles_create(_ps, px, _line, _p, 1);
+        }
+    }
+    _line += 2;
 }
+if (_line > bottom && part_particles_count(_ps) == 0) instance_destroy();

@@ -1,5 +1,6 @@
 function Battle_End() {
-	var room_return=Storage_GetTempGeneral().Get(FLAG_TEMP_BATTLE_ROOM_RETURN);
+	// 从标题直接进入的练习战没有经过 Encounter_Start。
+	var room_return=Storage_GetTempGeneral().Get(FLAG_TEMP_BATTLE_ROOM_RETURN,room_logo);
 	if(!room_exists(room_return)){
 		show_message($"Room to return doesn't exist: {room_return}!");
 		return false;

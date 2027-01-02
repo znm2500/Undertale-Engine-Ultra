@@ -19,7 +19,7 @@ Sprite 可以不设（隐形触发区），拖一个到示例地图 room_area_0 
     { t: "注册遭遇 · Encounter_Custom.gml（引擎已经替你写好）", lang: "gml", b: `// scripts/Encounter_Custom/Encounter_Custom.gml —— 引擎默认内容就是这行：
 function Encounter_Custom() {
     Encounter_Set(0, -1, battle_enemy_test, -1,
-        "* {effect 0}You {effect 1}encoun{effect 2}tered nothing!", -1);
+        "* Press Z or ENTER when the bar&  reaches the center.", -1);
 }
 
 // 展开成完整参数是这样（后 6 个可省略，默认值见注释）：
@@ -42,6 +42,26 @@ Encounter_Start(0);     // 进入 0 号遭遇，默认带遭遇动画和感叹�
 //   anim = false 时跳过演出直接切战斗房；战斗结束会自动回到触发前的房间。` },
     
     { t: "进战斗后会发生什么", lang: "img", b: "img/ex1-battle-turn_test.gif" },
+    { t: "练习靶受击与消散", lang: "img", b: "img/ex1-target-hit.gif" },
+    { t: "示例敌人使用同一精灵绘制靶子和生成粒子。", lang: "gml", b: `// battle_enemy_test · User Event 0 · INIT
+Battle_SetEnemyName(_enemy_slot, "* Target");
+Battle_SetEnemyHp(_enemy_slot, 60, 60);
+_hit_offset = 0;
+
+// battle_enemy_test · Draw
+if (_enemy_slot < 0) exit;
+var cx = Battle_GetEnemyCenterPosX(_enemy_slot) + _hit_offset;
+var cy = Battle_GetEnemyCenterPosY(_enemy_slot);
+draw_sprite(sprite_index, 0, cx, cy);
+
+// battle_enemy_test · User Event 14 · FIGHT_HIT
+Shake_Create(id, "_hit_offset", 8, 1, false, 1);
+
+// battle_enemy_test · User Event 15 · FIGHT_DEFEAT
+var cx = Battle_GetEnemyCenterPosX(_enemy_slot) + _hit_offset;
+var cy = Battle_GetEnemyCenterPosY(_enemy_slot);
+var dust = instance_create_depth(cx, cy, DEPTH_BATTLE.ENEMY, battle_death_particle);
+dust.sprite = sprite_index;` },
     { t: "换成你自己的敌人", lang: "gml", b: `// Encounter_Custom.gml 里新增一个遭遇（编号避开已占用的 0）：
 Encounter_Set(1, obj_my_enemy, -1, -1,
     "* You feel a chill down your spine!",
@@ -51,8 +71,8 @@ Encounter_Set(1, obj_my_enemy, -1, -1,
 // Encounter_Start(1);
 
 // 敌人物体怎么写（名字 / ACT / 弹幕）：
-//   Parent 设为 battle_enemy，按 BATTLE_ENEMY_EVENT 枚举在 User Event 0~13 里写逻辑
-//   （IDE 里的 User Event 编号 = 枚举值：INIT=0 … BOARD_RESETTING_END=13）。
+//   Parent 设为 battle_enemy，按 BATTLE_ENEMY_EVENT 枚举在 User Event 0~15 里写逻辑
+//   （IDE 里的 User Event 编号 = 枚举值：INIT=0 … FIGHT_DEFEAT=15）。
 // 完整事件表见「物体」页的 battle_enemy 卡片。` }
   ]
 },
@@ -62,10 +82,10 @@ Encounter_Set(1, obj_my_enemy, -1, -1,
   id: "ex_enemy_test_acts",
   title: "给敌人设置属性、行动选项和行动对话",
   level: "入门",
-  scene: "第 1 篇里 battle_enemy_test 没写 INIT，名字数值都是默认值、ACT 菜单是空的。这一篇在 INIT 里把敌人属性（名字 / 防御）和行动选项一次配齐，再按玩家的选择返回行动对话，让「讨好」两次变可饶恕 —— 顺便看清「菜单 → 对话 → 回合」是怎么自动衔接的。",
+  scene: "在练习靶已有的 INIT 中设置 HP、防御和 ACT 选项，再用 MENU_END 处理对话。选择两次「讨好」后就可以饶恕敌人。",
   files: [
-    { t: "往 battle_enemy_test 加两个事件", b: `本篇要动 battle_enemy_test 三个地方：先注释掉 UE8 里的 turn_test 生成
-（不然每回合都冒弹幕，没法安心看对话），再加两个事件 ——
+    { t: "修改 battle_enemy_test 的事件", b: `本篇要动 battle_enemy_test 三个地方：先注释掉 UE8 里的 turn_test 生成
+保留 INIT 里的 _hit_offset 初始化，再添加 MENU_END。
 User Event 0（INIT）设置敌人属性并注册行动选项，User Event 5（MENU_END）写行动对话。
 
 正式做游戏时，这些代码应写在你自己的敌人物体里（Parent 设为 battle_enemy）；
@@ -84,7 +104,8 @@ instance_create_depth(0,0,0,turn_test)
 // ---- 敌人属性 ----
 Battle_SetEnemyName(1, "Test");   // 名字（战斗文本、ACT 目标处显示）
 Battle_SetEnemyDEF(1, 1);                      // 防御力：越高，玩家一刀伤害越低
-// 引擎没有敌人 HP / ATK 的设置项；敌人能否被饶恕由 Battle_SetEnemySpareable 控制
+Battle_SetEnemyHp(_enemy_slot, 60, 60);
+_hit_offset = 0;
 
 // ---- 行动选项 ----
 Battle_SetEnemyActionNumber(1, 3);             // ACT 菜单一共 3 个选项

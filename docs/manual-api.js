@@ -162,8 +162,8 @@ window.API = {
             ],
             [
                "ease_type",
-               "枚举",
-               "缓动方向（ANIM_EASE）"
+               "ANIM_EASE / Path",
+               "缓动方向（ANIM_EASE）。使用 ANIM_TWEEN.PATH 时直接传入 Path 资源或 path_add() 返回的路径。"
             ],
             [
                "start",
@@ -237,8 +237,8 @@ window.API = {
             ],
             [
                "ease_type",
-               "枚举",
-               "缓动方向（ANIM_EASE）"
+               "ANIM_EASE / Path",
+               "缓动方向（ANIM_EASE）。使用 ANIM_TWEEN.PATH 时直接传入 Path 资源或 path_add() 返回的路径。"
             ],
             [
                "start",
@@ -310,7 +310,8 @@ window.API = {
          "c": "anim",
          "n": "Anim_GetValue",
          "s": "Anim_GetValue(TWEEN, EASE, TIME)",
-         "d": "读取某条补间当前算出的值，用于外部逻辑引用动画进度。",
+         "d": "按时间计算缓动进度。ANIM_TWEEN.PATH 将开放路径的首尾坐标分别归一化到 (0, 0) 和 (1, 1)。X 表示时间，必须单调。Y 表示进度，允许超调。路径不存在、闭合或首尾同 X 或同 Y 时使用线性插值。",
+         "ex": "Anim_Create(id, \"image_alpha\", ANIM_TWEEN.PATH, pth_ease, 0, 1, 60);\nvar _progress = Anim_GetValue(ANIM_TWEEN.PATH, pth_ease, 0.25);",
          "p": [
             [
                "TWEEN",
@@ -319,13 +320,13 @@ window.API = {
             ],
             [
                "EASE",
-               "枚举",
-               "缓动方向，取自 ANIM_EASE（IN / OUT / IN_OUT）"
+               "ANIM_EASE / Path",
+               "缓动方向（ANIM_EASE）。使用 ANIM_TWEEN.PATH 时直接传入 Path 资源或 path_add() 返回的路径。"
             ],
             [
-               "time",
+               "TIME",
                "number",
-               "淡入淡出时长（帧）"
+               "归一化时间（0 到 1）"
             ]
          ]
       },
@@ -1200,6 +1201,32 @@ window.API = {
       },
       {
          "c": "enemy",
+         "n": "Battle_GetEnemyHp",
+         "s": "Battle_GetEnemyHp(enemy_slot)",
+         "d": "读取这个槽位的当前 HP。槽位为空时返回 0。",
+         "p": [
+            [
+               "enemy_slot",
+               "0~2",
+               "敌人槽位（0、1、2）"
+            ]
+         ]
+      },
+      {
+         "c": "enemy",
+         "n": "Battle_GetEnemyHpMax",
+         "s": "Battle_GetEnemyHpMax(enemy_slot)",
+         "d": "读取这个槽位的最大 HP。槽位为空时返回 0。",
+         "p": [
+            [
+               "enemy_slot",
+               "0~2",
+               "敌人槽位（0、1、2）"
+            ]
+         ]
+      },
+      {
+         "c": "enemy",
          "n": "Battle_GetEnemyName",
          "s": "Battle_GetEnemyName(enemy_slot)",
          "d": "读取槽位上敌人的显示名。这个名字会出现在 ACT / FIGHT 等菜单与血条上。",
@@ -1378,7 +1405,9 @@ window.API = {
          "n": "Battle_GetState",
          "s": "Battle_GetState()",
          "d": "读取当前战斗主状态（MENU / DIALOG / TURN_PREPARATION / IN_TURN / BOARD_RESETTING / RESULT）。",
-         "p": []
+         "p": [],
+         "ex": "// 敌人 Step\nif (Battle_GetState() != BATTLE_STATE.IN_TURN) exit;\n// 只有回合内才执行这里的发射逻辑。",
+         "manual": true
       },
       {
          "c": "battlecore",
@@ -1410,8 +1439,10 @@ window.API = {
          "c": "battlecore",
          "n": "Battle_GetTurnTime",
          "s": "Battle_GetTurnTime()",
-         "d": "读取当前回合已经进行了多少帧。常用来做「这一回合持续多久」的判断或计时器显示。",
-         "p": []
+         "d": "读取剩余帧数。正数在 IN_TURN 内逐步递减，等于 0 时引擎调用 Battle_EndTurn，-1 常用于手动结束。",
+         "p": [],
+         "ex": "// 敌人 Step\nif (Battle_GetState() != BATTLE_STATE.IN_TURN) exit;\nvar _left = Battle_GetTurnTime();\nif (_left > 0 && _left <= GAME_FPS) {\n    // 最后一秒，每步都会执行。\n}",
+         "manual": true
       },
       {
          "c": "battlecore",
@@ -1858,91 +1889,92 @@ window.API = {
          "c": "bullet",
          "n": "Battle_MakeBoneBottom",
          "s": "Battle_MakeBoneBottom(x, length, hspeed, type, out, rotate, auto_destroy, [duration], [follow], [follow_board], [follow_target], [follow_angle], [point], [point_at], [follow_x], [follow_y])",
-         "d": "从框【下边缘】生成骨头，自动对齐框。参数是 MakeBone 的子集（去掉 y 和 vspeed）。",
+         "d": "贴战斗框下边生成一根竖骨，传 X 和横速。返回单个骨头实例。当前实现会直接读取第 13 项 point，示例显式传到这一项。",
          "p": [
             [
                "x",
                "number",
-               "相对框中心的 X 坐标"
+               "生成点的房间 X 坐标，向右增大。"
             ],
             [
                "length",
                "number",
-               "骨头长度"
+               "骨身长度，单位为像素。绘制时两端还会延伸。"
             ],
             [
                "hspeed",
                "number",
-               "横向速度"
+               "横速，正数向右。函数内部已乘 global.delta_time_factor。"
             ],
             [
                "type",
                "0~4",
-               "伤害类型：0 普通 / 1 移动时受伤 / 2 静止时受伤 / 3 治疗 / 4 一次性"
+               "0 白色，1 蓝色（移动时判伤），2 橙色（静止时判伤），3 绿色（治疗），4 黄色。骨头和龙骨炮对黄色的处理不同。"
             ],
             [
                "out",
                "0/1",
-               "1 = 允许飞出框边界后仍保持活动"
+               "0 绘制到战斗框表面，框外部分被裁掉。1 直接绘制，框外仍可见。只控制绘制。"
             ],
             [
                "rotate",
                "number",
-               "自转速度（度/帧）"
+               "每次绘制时累加的角度，0 表示不自转。"
             ],
             [
                "auto_destroy",
                "0/1",
-               "1 = 飞出框后自动销毁"
+               "1 在 Outside Room 事件中销毁。离开战斗框仍可能在房间内。"
             ],
             [
                "duration",
                "number（可选）",
-               "存活帧数，-1 = 永久"
+               "默认 -1。父物体用它设置 alarm[0]，未启用跟随时会反复重设。需要精确定时请另设计时器，回合结束时默认统一清理。"
             ],
             [
                "follow",
-               "object/instance（可选）",
-               "要跟随的目标，noone = 不跟随"
+               "0/1",
+               "1 启用跟随，默认 0。启用后父物体接管位置并清零内置速度。"
             ],
             [
                "follow_board",
                "0/1（可选）",
-               "1 = 跟随战斗框移动"
+               "启用跟随后传 1，使用 battle_board 的中心和角度。"
             ],
             [
                "follow_target",
-               "bool（可选）",
-               "是否跟随目标旋转"
+               "实例或物体",
+               "跟随目标，默认 noone。传入的目标需提供 x、y 和 angle。"
             ],
             [
                "follow_angle",
                "number（可选）",
-               "跟随角度偏移"
+               "初始跟随角度。绑定目标后会读取目标的角度。"
             ],
             [
                "point",
                "bool（可选）",
-               "是否沿指定点运动"
+               "普通骨头传 1 时使用 spr_bone_1，默认 0。"
             ],
             [
                "point_at",
                "number（可选）",
-               "指向的目标角度"
+               "设为 1 时根据上一帧到当前帧的位移调整朝向，叠加 angle_offset。"
             ],
             [
                "follow_x",
                "number（可选）",
-               "跟随目标时使用的 X"
+               "没有目标时的旋转中心 X，与 follow_y 成对传入。"
             ],
             [
                "follow_y",
                "number（可选）",
-               "跟随目标时使用的 Y"
+               "没有目标时的旋转中心 Y，与 follow_x 成对传入。"
             ]
          ],
-         "ex": "// 从框底部冒出 3 根骨头\nrepeat (3) {\n    var xx = 120 + 160 * (3 - 1 - (irandom(2)));  // 随机位置\n    Battle_MakeBoneBottom(xx, 60, 0, 0, 1, 0, 1, 90);\n}",
-         "hot": true
+         "ex": "// 敌人 User Event 10，框已就位\nvar _pos = battle_board.x + battle_board.right - 8;\nBattle_MakeBoneBottom(_pos, 36, -3, 0, 0, 0, 1,\n    -1, false, false, noone, noone, 0);",
+         "hot": true,
+         "manual": true
       },
       {
          "c": "bullet",
@@ -2124,89 +2156,91 @@ window.API = {
          "c": "bullet",
          "n": "Battle_MakeBoneTop",
          "s": "Battle_MakeBoneTop(x, length, hspeed, type, out, rotate, auto_destroy, [duration], [follow], [follow_board], [follow_target], [follow_angle], [point], [point_at], [follow_x], [follow_y])",
-         "d": "从框【上边缘】生成骨头，自动对齐框。参数是 MakeBone 的子集。",
+         "d": "贴战斗框上边生成一根竖骨，传 X 和横速。返回单个骨头实例。当前实现会直接读取第 13 项 point，示例显式传到这一项。",
          "p": [
             [
                "x",
                "number",
-               "相对框中心的 X 坐标"
+               "生成点的房间 X 坐标，向右增大。"
             ],
             [
                "length",
                "number",
-               "骨头长度"
+               "骨身长度，单位为像素。绘制时两端还会延伸。"
             ],
             [
                "hspeed",
                "number",
-               "横向速度"
+               "横速，正数向右。函数内部已乘 global.delta_time_factor。"
             ],
             [
                "type",
                "0~4",
-               "伤害类型：0 普通 / 1 移动时受伤 / 2 静止时受伤 / 3 治疗 / 4 一次性"
+               "0 白色，1 蓝色（移动时判伤），2 橙色（静止时判伤），3 绿色（治疗），4 黄色。骨头和龙骨炮对黄色的处理不同。"
             ],
             [
                "out",
                "0/1",
-               "1 = 允许飞出框边界后仍保持活动"
+               "0 绘制到战斗框表面，框外部分被裁掉。1 直接绘制，框外仍可见。只控制绘制。"
             ],
             [
                "rotate",
                "number",
-               "自转速度（度/帧）"
+               "每次绘制时累加的角度，0 表示不自转。"
             ],
             [
                "auto_destroy",
                "0/1",
-               "1 = 飞出框后自动销毁"
+               "1 在 Outside Room 事件中销毁。离开战斗框仍可能在房间内。"
             ],
             [
                "duration",
                "number（可选）",
-               "存活帧数，-1 = 永久"
+               "默认 -1。父物体用它设置 alarm[0]，未启用跟随时会反复重设。需要精确定时请另设计时器，回合结束时默认统一清理。"
             ],
             [
                "follow",
-               "object/instance（可选）",
-               "要跟随的目标，noone = 不跟随"
+               "0/1",
+               "1 启用跟随，默认 0。启用后父物体接管位置并清零内置速度。"
             ],
             [
                "follow_board",
                "0/1（可选）",
-               "1 = 跟随战斗框移动"
+               "启用跟随后传 1，使用 battle_board 的中心和角度。"
             ],
             [
                "follow_target",
-               "bool（可选）",
-               "是否跟随目标旋转"
+               "实例或物体",
+               "跟随目标，默认 noone。传入的目标需提供 x、y 和 angle。"
             ],
             [
                "follow_angle",
                "number（可选）",
-               "跟随角度偏移"
+               "初始跟随角度。绑定目标后会读取目标的角度。"
             ],
             [
                "point",
                "bool（可选）",
-               "是否沿指定点运动"
+               "普通骨头传 1 时使用 spr_bone_1，默认 0。"
             ],
             [
                "point_at",
                "number（可选）",
-               "指向的目标角度"
+               "设为 1 时根据上一帧到当前帧的位移调整朝向，叠加 angle_offset。"
             ],
             [
                "follow_x",
                "number（可选）",
-               "跟随目标时使用的 X"
+               "没有目标时的旋转中心 X，与 follow_y 成对传入。"
             ],
             [
                "follow_y",
                "number（可选）",
-               "跟随目标时使用的 Y"
+               "没有目标时的旋转中心 Y，与 follow_x 成对传入。"
             ]
-         ]
+         ],
+         "ex": "// 敌人 User Event 10，框已就位\nvar _pos = battle_board.x - battle_board.left + 8;\nBattle_MakeBoneTop(_pos, 36, 3, 0, 0, 0, 1,\n    -1, false, false, noone, noone, 0);",
+         "manual": true
       },
       {
          "c": "bullet",
@@ -2307,94 +2341,96 @@ window.API = {
          "c": "bullet",
          "n": "Battle_MakeBoneTwoV",
          "s": "Battle_MakeBoneTwoV(x, y, hspeed, type, out, rotate, gap, auto_destroy, [duration], [follow], [follow_board], [follow_target], [follow_angle], [point], [point_at], [follow_x], [follow_y])",
-         "d": "在指定 y 处同时生成上下两根「垂直骨墙」，中间留 gap 缺口让玩家钻过。返回数组 [boneUp, boneDown]。",
+         "d": "波浪骨常用。生成上、下两根竖骨，沿 X 轴一起平移。返回 [上骨, 下骨]。改变每次生成时的 y，就能让缺口依次升降。",
          "p": [
             [
                "x",
                "number",
-               "相对框中心的 X 坐标"
+               "上下两根骨头共用的房间 X 坐标。"
             ],
             [
                "y",
                "number",
-               "相对框中心的 Y 坐标"
+               "缺口中心的房间 Y 坐标。"
             ],
             [
                "hspeed",
                "number",
-               "横向速度"
+               "横速，正数向右。函数内部已乘 global.delta_time_factor。"
             ],
             [
                "type",
                "0~4",
-               "伤害类型：0 普通 / 1 移动时受伤 / 2 静止时受伤 / 3 治疗 / 4 一次性"
+               "0 白色，1 蓝色（移动时判伤），2 橙色（静止时判伤），3 绿色（治疗），4 黄色。骨头和龙骨炮对黄色的处理不同。"
             ],
             [
                "out",
                "0/1",
-               "1 = 允许飞出框边界后仍保持活动"
+               "0 绘制到战斗框表面，框外部分被裁掉。1 直接绘制，框外仍可见。只控制绘制。"
             ],
             [
                "rotate",
                "number",
-               "自转速度（度/帧）"
+               "每次绘制时累加的角度，0 表示不自转。"
             ],
             [
                "gap",
                "number",
-               "两根骨头之间的间隙"
+               "从缺口中心到两边的距离各减去 gap 得到骨长。两侧都要留足空间，端部也会占用一部分缺口。"
             ],
             [
                "auto_destroy",
                "0/1",
-               "1 = 飞出框后自动销毁"
+               "1 在 Outside Room 事件中销毁。离开战斗框仍可能在房间内。"
             ],
             [
                "duration",
                "number（可选）",
-               "存活帧数，-1 = 永久"
+               "默认 -1。父物体用它设置 alarm[0]，未启用跟随时会反复重设。需要精确定时请另设计时器，回合结束时默认统一清理。"
             ],
             [
                "follow",
-               "object/instance（可选）",
-               "要跟随的目标，noone = 不跟随"
+               "0/1",
+               "1 启用跟随，默认 0。启用后父物体接管位置并清零内置速度。"
             ],
             [
                "follow_board",
                "0/1（可选）",
-               "1 = 跟随战斗框移动"
+               "启用跟随后传 1，使用 battle_board 的中心和角度。"
             ],
             [
                "follow_target",
-               "bool（可选）",
-               "是否跟随目标旋转"
+               "实例或物体",
+               "跟随目标，默认 noone。传入的目标需提供 x、y 和 angle。"
             ],
             [
                "follow_angle",
                "number（可选）",
-               "跟随角度偏移"
+               "初始跟随角度。绑定目标后会读取目标的角度。"
             ],
             [
                "point",
                "bool（可选）",
-               "是否沿指定点运动"
+               "普通骨头传 1 时使用 spr_bone_1，默认 0。"
             ],
             [
                "point_at",
                "number（可选）",
-               "指向的目标角度"
+               "设为 1 时根据上一帧到当前帧的位移调整朝向，叠加 angle_offset。"
             ],
             [
                "follow_x",
                "number（可选）",
-               "跟随目标时使用的 X"
+               "没有目标时的旋转中心 X，与 follow_y 成对传入。"
             ],
             [
                "follow_y",
                "number（可选）",
-               "跟随目标时使用的 Y"
+               "没有目标时的旋转中心 Y，与 follow_x 成对传入。"
             ]
-         ]
+         ],
+         "ex": "// 敌人 User Event 10，先试一对从左往右的竖骨\nvar _x = battle_board.x - battle_board.left - 8;\nBattle_MakeBoneTwoV(_x, battle_board.y, 4, 0, 0, 0, 44, 1);",
+         "manual": true
       },
       {
          "c": "bullet",
@@ -2566,72 +2602,73 @@ window.API = {
       {
          "c": "bullet",
          "n": "Battle_MakeGB",
-         "s": "Battle_MakeGB(x, y, x_target, y_target, angle_start, angle_target, scale_x, scale_y, type, pause, duration, time_move)",
-         "d": "生成加斯特冲击波（Gaster Blaster）。返回 blaster 实例。",
+         "s": "Battle_MakeGB(x, y, x_target, y_target, angle_start, angle_target, scale_x, scale_y, type, [pause], [duration], [time_move])",
+         "d": "生成一门龙骨炮，返回 battle_bullet_gb 实例。起点和就位点控制位移，起始角和目标角控制入场转向。大风车里，炮位角加 180° 就是指向圆心的开火角。",
          "p": [
             [
                "x",
                "number",
-               "相对面板中心的 X 坐标"
+               "炮身出发点的房间 X 坐标。"
             ],
             [
                "y",
                "number",
-               "相对面板中心的 Y 坐标"
+               "炮身出发点的房间 Y 坐标。"
             ],
             [
                "x_target",
                "number",
-               "目标 X"
+               "炮身就位点的房间 X 坐标。"
             ],
             [
                "y_target",
                "number",
-               "目标 Y"
+               "炮身就位点的房间 Y 坐标。"
             ],
             [
                "angle_start",
                "number",
-               "起始角度"
+               "出发时的角度。"
             ],
             [
                "angle_target",
                "number",
-               "目标角度"
+               "开火方向，0° 向右、90° 向上、180° 向左、270° 向下。"
             ],
             [
                "scale_x",
                "number",
-               "横向缩放"
+               "炮身横向缩放，也影响光束的起点。"
             ],
             [
                "scale_y",
                "number",
-               "纵向缩放"
+               "炮身纵向缩放，也影响光束粗细。"
             ],
             [
                "type",
                "0~4",
-               "伤害类型：0 普通 / 1 移动时受伤 / 2 静止时受伤 / 3 治疗 / 4 一次性"
+               "白、蓝、橙、绿与骨头规则相同。黄色光束触发灵魂碰撞后会销毁。"
             ],
             [
                "pause",
-               "number",
-               "起始停顿帧数（物体先不出现，延迟这么久再动）"
+               "number（可选）",
+               "到位后等待的帧数，默认 25。随后还有 8 帧蓄力。"
             ],
             [
                "duration",
-               "number",
-               "存活帧数，-1 = 永久"
+               "number（可选）",
+               "光束维持时间，默认 35 帧。实际画面还包括展开和淡出。"
             ],
             [
                "time_move",
-               "number",
-               "转位移动的帧数"
+               "number（可选）",
+               "移到就位点的帧数，默认 25。传 0 直接就位。"
             ]
          ],
-         "ex": "// 从左上角射向玩家\nBattle_MakeGB(80, 60, battle_soul.x, battle_soul.y,\n              0, point_direction(80, 60, battle_soul.x, battle_soul.y),\n              1, 1, 0);",
-         "hot": true
+         "ex": "// 敌人 User Event 10，先试大风车最右边的一门炮\nvar _cx = battle_board.x;\nvar _cy = battle_board.y;\nBattle_MakeGB(_cx + 500, _cy, _cx + 230, _cy,\n              0, 180, 2, 2, 0, 47, 10, 30);",
+         "hot": true,
+         "manual": true
       },
       {
          "c": "bullet",
@@ -2912,6 +2949,30 @@ window.API = {
       },
       {
          "c": "enemy",
+         "n": "Battle_SetEnemyHp",
+         "s": "Battle_SetEnemyHp(enemy_slot, hp, hp_max = undefined)",
+         "d": "每个敌人默认有 100 HP。省略 hp_max 会保留上限。只修改数值，空槽位返回 false。",
+         "p": [
+            [
+               "enemy_slot",
+               "0~2",
+               "敌人槽位（0、1、2）"
+            ],
+            [
+               "hp",
+               "number",
+               "取整后限制在 0 到最大 HP 之间"
+            ],
+            [
+               "hp_max",
+               "number",
+               "可选，取整后至少为 1"
+            ]
+         ],
+         "ex": "// User Event 0 · INIT\nBattle_SetEnemyHp(_enemy_slot, 60, 60);\nBattle_SetEnemyDEF(_enemy_slot, 0);"
+      },
+      {
+         "c": "enemy",
          "n": "Battle_SetEnemyName",
          "s": "Battle_SetEnemyName(enemy_slot, name)",
          "d": "设置敌人的显示名。这个名字会出现在血条与菜单上。",
@@ -3148,7 +3209,7 @@ window.API = {
          "c": "battlecore",
          "n": "Battle_SetMenuFightDamage",
          "s": "Battle_SetMenuFightDamage(damage)",
-         "d": "设置 FIGHT 攻击的伤害倍数。调高会让这一刀更疼。",
+         "d": "设置本次攻击的伤害值。默认面板把非正数显示为 MISS，超时记为 -1。",
          "p": [
             [
                "damage",
@@ -3156,7 +3217,7 @@ window.API = {
                "伤害数值"
             ]
          ],
-         "ex": "// 用自制刀光动画替换默认攻击面板\nPlayer_SetBattleFightMenuObj(obj_my_knife_anim);"
+         "ex": "Battle_SetMenuFightDamage(12);"
       },
       {
          "c": "battlecore",
@@ -3298,21 +3359,22 @@ window.API = {
          "c": "battlecore",
          "n": "Battle_SetTurnInfo",
          "s": "Battle_SetTurnInfo(info, value)",
-         "d": "写入回合信息。你控制框变形、回合时长、灵魂位置的核心手段 —— 在敌人 TURN_PREPARATION_START 事件里调用。",
+         "d": "在敌人 User Event 8 写入准备参数。引擎随后读取它们，设置倒计时、灵魂初始偏移和战斗框。键值会留在这场战斗的表里，下一回合想恢复时要显式改回。",
          "p": [
             [
                "info",
-               "FLAG_INFO_*",
-               "信息键名，用 Info 系列宏"
+               "BATTLE_TURN",
+               "回合参数键，如 BATTLE_TURN.TIME、BOARD_UP 或 SOUL_Y。"
             ],
             [
                "value",
                "任意",
-               "要写入的值"
+               "TIME 为帧数。BOARD_X、BOARD_Y 是中心坐标，四边填到中心的距离。SOUL_X、SOUL_Y 相对准备开始时的框中心。"
             ]
          ],
-         "ex": "// 敌人在回合准备阶段设置本回合参数\n// event_user(BATTLE_ENEMY_EVENT.TURN_PREPARATION_START) 内：\n\nBattle_SetTurnInfo(BATTLE_TURN.TIME, 60 * 8);        // 本回合 8 秒\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_X, 320);        // 框移到画面中央\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_Y, 240);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_UP, 100);       // 框变成大方块\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_DOWN, 100);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_LEFT, 200);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_RIGHT, 200);\nBattle_SetTurnInfo(BATTLE_TURN.SOUL_X, 0);           // 灵魂放中间\nBattle_SetTurnInfo(BATTLE_TURN.SOUL_Y, 0);",
-         "hot": true
+         "ex": "// 替换原来创建 turn_test 的那一行\nBattle_SetTurnInfo(BATTLE_TURN.TIME, GAME_FPS * 6);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_X, 320);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_Y, 240);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_LEFT, 65);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_RIGHT, 65);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_UP, 65);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_DOWN, 65);",
+         "hot": true,
+         "manual": true
       },
       {
          "c": "battlecore",
@@ -7107,7 +7169,7 @@ window.API = {
          "g": "core",
          "n": "battle",
          "t": "核心系统",
-         "d": "战斗系统的总控物件 —— 整场战斗的状态机、菜单、回合与结算全都由它持有。它按 BATTLE_STATE 推进流程：MENU（选 FIGHT / ACT / ITEM / MERCY）→ DIALOG（菜单提示或对话）→ TURN_PREPARATION（敌人生成与准备）→ IN_TURN（弹幕回合）→ BOARD_RESETTING（框复位）→ RESULT（结算）。敌人通过 User Event 往 _turn_info 里写行动参数，它再读出来执行；玩家的 ATK / DEF / SPD 在本回合的临时增减存在 _player_temp_* 里，回合结束即失效。所有 Battle_Set* / Battle_Get* 系列函数读写的就是它的这些内部变量。",
+         "d": "战斗状态机。正常一轮依次经过 MENU、DIALOG、TURN_PREPARATION、IN_TURN、BOARD_RESETTING，之后回到 MENU。逃跑成功或敌人全部移除等情形会进入 RESULT。准备阶段先广播敌人 User Event 8，再读取 _turn_info。在 IN_TURN 中，正的倒计时逐步减少，检查到 0 时调用 Battle_EndTurn。",
          "v": [
             [
                "_encounter",
@@ -7131,7 +7193,7 @@ window.API = {
             ],
             [
                "damage",
-               "伤害数值。；伤害累计与KR计时"
+               "等待处理的 KR 受击标记。"
             ],
             [
                "_enemy",
@@ -7243,11 +7305,11 @@ window.API = {
             ],
             [
                "_turn_number",
-               "当前是第几回合。"
+               "回合编号。初始为 0，在广播 TURN_END 之前加 1。"
             ],
             [
                "_turn_info",
-               "本回合的敌人行动信息表（ds_map），敌人的 User Event 往里写参数，引擎再读出来执行。"
+               "本场战斗共用的回合参数表，键为 BATTLE_TURN 枚举值。"
             ],
             [
                "_dialog",
@@ -7287,11 +7349,11 @@ window.API = {
             ],
             [
                "kr_timer",
-               "KR 伤害的累计计时器，控制业报伤害何时结算。；伤害累计与KR计时"
+               "控制 KR 自然衰减的计时器。"
             ],
             [
                "hurt_timer",
-               "玩家受伤后的无敌计时器，归零前不会再次受伤。；伤害累计与KR计时"
+               "累计受击时间，用于按逻辑帧结算 KR 伤害。"
             ],
             [
                "_enemy[3]",
@@ -7328,6 +7390,10 @@ window.API = {
             [
                "_player_temp_atk/def/spd/inv",
                "玩家临时属性"
+            ],
+            [
+               "_turn_time",
+               "剩余帧数。准备阶段从 BATTLE_TURN.TIME 读取，未设时为 0。"
             ]
          ],
          "rel": [
@@ -7348,7 +7414,8 @@ window.API = {
                   ]
                ]
             ]
-         ]
+         ],
+         "manual": true
       },
       {
          "g": "core",
@@ -7475,7 +7542,7 @@ window.API = {
          "g": "bullet",
          "n": "battle_bullet",
          "t": "弹幕",
-         "d": "所有弹幕的父物体。自带与灵魂的碰撞检测，碰撞后调 event_user(10) = SOUL_COLLISION、event_user(11) = TURN_END。",
+         "d": "弹幕父物体。Step 检测碰撞，灵魂非无敌时转到弹幕 User Event 0。默认 User Event 1 在回合结束时销毁实例。自定义弹幕覆盖 Create 和 Step 时要保留 event_inherited()。伤害规则由各子物体实现。",
          "v": [
             [
                "depth",
@@ -7499,15 +7566,15 @@ window.API = {
             ],
             [
                "duration",
-               "存活帧数，-1永久"
+               "默认 -1。父物体用它设置 alarm[0]，未启用跟随时会反复重设。需要精确定时请另设计时器，回合结束时默认统一清理。"
             ],
             [
                "auto_destroy",
-               "回合结束销毁"
+               "1 在 Outside Room 事件中销毁。离开战斗框仍可能在房间内。"
             ],
             [
                "out",
-               "可否超出框"
+               "0 绘制到战斗框表面，框外部分被裁掉。1 直接绘制，框外仍可见。只控制绘制。"
             ],
             [
                "_vspeed",
@@ -7527,7 +7594,7 @@ window.API = {
             ],
             [
                "type",
-               "伤害类型 0~4"
+               "0 到 4 控制绘制颜色，触碰效果取决于子物体的 User Event 0。"
             ],
             [
                "disposable",
@@ -7539,15 +7606,15 @@ window.API = {
             ],
             [
                "follow_angle",
-               "跟随时的角度偏移。"
+               "初始跟随角度。绑定目标后会读取目标的角度。"
             ],
             [
                "follow_x",
-               "跟随目标的横坐标偏移量。"
+               "没有目标时的旋转中心 X，与 follow_y 成对传入。"
             ],
             [
                "follow_y",
-               "跟随目标的纵坐标偏移量。"
+               "没有目标时的旋转中心 Y，与 follow_x 成对传入。"
             ],
             [
                "follow_target",
@@ -7563,7 +7630,7 @@ window.API = {
             ],
             [
                "rotate",
-               "旋转速度"
+               "每次绘制时累加的角度，0 表示不自转。"
             ],
             [
                "_angle",
@@ -7571,7 +7638,7 @@ window.API = {
             ],
             [
                "point_at",
-               "是否让精灵朝向某个目标。"
+               "设为 1 时根据上一帧到当前帧的位移调整朝向，叠加 angle_offset。"
             ],
             [
                "angle_offset",
@@ -7579,7 +7646,7 @@ window.API = {
             ],
             [
                "processed",
-               "本帧是否已经做过伤害判定，避免同帧重复扣血。"
+               "跟随初始化标记。未启用跟随时保持为 0，Begin Step 会重复设置 alarm[0]。"
             ],
             [
                "path_function",
@@ -7594,7 +7661,8 @@ window.API = {
                "尖端贴图与朝向"
             ]
          ],
-         "hot": true
+         "hot": true,
+         "manual": true
       },
       {
          "g": "bullet",
@@ -7644,7 +7712,7 @@ window.API = {
          "g": "bullet",
          "n": "battle_bullet_bone",
          "t": "弹幕",
-         "d": "骨头。继承 battle_bullet，用 spr_bone / spr_bone_1 拉伸绘制（image_xscale = (length+10)/14）。",
+         "d": "普通骨头。Draw 用 (length + 10) / 14 拉伸精灵。User Event 0 处理颜色判定和治疗，disposable 为真时销毁。",
          "v": [
             [
                "length",
@@ -7652,21 +7720,22 @@ window.API = {
             ],
             [
                "type",
-               "骨头类型，取自 BONE_TYPE 枚举（普通 / 绿骨等），决定它能否被穿过或必须躲开。"
+               "0 白色，1 蓝色（移动时判伤），2 橙色（静止时判伤），3 绿色（治疗），4 黄色。骨头和龙骨炮对黄色的处理不同。"
             ],
             [
                "out",
-               "出屏判定标志。物件跑出战斗框后由引擎置位，表示它已经离开可玩区域。"
+               "0 绘制到战斗框表面，框外部分被裁掉。1 直接绘制，框外仍可见。只控制绘制。"
             ],
             [
                "rotate",
-               "是否随移动方向自动旋转精灵。"
+               "每次绘制时累加的角度，0 表示不自转。"
             ],
             [
                "point",
                "1 = 用带尖端贴图"
             ]
-         ]
+         ],
+         "manual": true
       },
       {
          "g": "bullet",
@@ -7752,7 +7821,7 @@ window.API = {
          "g": "bullet",
          "n": "battle_bullet_gb",
          "t": "弹幕",
-         "d": "加斯特冲击波（俗称龙骨炮，Gaster Blaster）。内部有 blaster 结构体（龙骨炮本体）、state 状态机，以及 time_move / time_delay / time_blast 三个时间参数控制蓄力到发射的节奏。",
+         "d": "龙骨炮。blaster 保存炮身位置和角度，实例自身负责光束。Battle_MakeGB 会覆盖 Create 的时间初值，依次完成移动、等待、蓄力、发射、淡出。",
          "v": [
             [
                "depth",
@@ -7772,15 +7841,15 @@ window.API = {
             ],
             [
                "target_x",
-               "目标点的横坐标。"
+               "炮身就位点 X。"
             ],
             [
                "target_y",
-               "目标点的纵坐标。"
+               "炮身就位点 Y。"
             ],
             [
                "target_angle",
-               "朝向目标的角度。"
+               "炮身就位后的光束方向。"
             ],
             [
                "state",
@@ -7800,15 +7869,15 @@ window.API = {
             ],
             [
                "time_move",
-               "转位移动的帧数，默认 30"
+               "移入时间。Create 初值 30，Battle_MakeGB 默认传 25。"
             ],
             [
                "time_delay",
-               "蓄力停顿的帧数，默认 16"
+               "就位后等待时间。Create 初值 16，Battle_MakeGB 默认传 25。"
             ],
             [
                "time_blast",
-               "激光持续帧数，默认 10"
+               "光束维持时间。Create 初值 10，Battle_MakeGB 默认传 35。"
             ],
             [
                "time_stay",
@@ -7831,7 +7900,8 @@ window.API = {
                "龙骨炮（Gaster Blaster）结构体（方向、速度、贴图、坐标、缩放、颜色、透明度）"
             ]
          ],
-         "hot": true
+         "hot": true,
+         "manual": true
       },
       {
          "g": "bullet",
@@ -7976,7 +8046,7 @@ window.API = {
             ],
             [
                "bar_width",
-               "血条的像素宽度。；血条宽度与滚动时长，默认 100 / 45"
+               "默认宽度为 100 像素。"
             ],
             [
                "bar_hp_max",
@@ -7992,7 +8062,7 @@ window.API = {
             ],
             [
                "bar_duration",
-               "血条动画的持续帧数。；血条宽度与滚动时长，默认 100 / 45"
+               "默认耗时 30 帧，最长为显示时间的四分之三。"
             ],
             [
                "_bar_hp",
@@ -8020,11 +8090,11 @@ window.API = {
          "g": "fx",
          "n": "battle_death_particle",
          "t": "特效",
-         "d": "敌人被击败时炸开的碎片粒子。接受精灵与缩放参数，配合速度做抛物散落，是「怪物碎成渣」效果的单片。",
+         "d": "从上到下扫描精灵的碰撞蒙版，逐行将敌人化为向上飘散的粒子。创建后给 sprite 赋值。使用精确碰撞蒙版可以保留轮廓中的空隙。",
          "v": [
             [
                "sprite",
-               "使用的碎片精灵，-1 表示用默认"
+               "要消散的精灵，必须在 Alarm 0 前设置。"
             ],
             [
                "scale_x",
@@ -8044,7 +8114,7 @@ window.API = {
             ],
             [
                "_inst",
-               "死亡粒子系统的控制实例。"
+               "为死亡粒子提供精灵碰撞蒙版的隐藏实例。粒子消散后自动清理。"
             ],
             [
                "_line",
@@ -8060,7 +8130,7 @@ window.API = {
          "g": "fx",
          "n": "battle_death_particle_collision",
          "t": "特效",
-         "d": "死亡碎片的碰撞体。本身不绘制，只负责给碎片提供落点判定，让碎片能砸在地面或平台上而不是穿过去。",
+         "d": "为死亡粒子提供精灵碰撞蒙版的隐藏实例。粒子消散后自动清理。",
          "v": [
             [
                "（继承）",
@@ -8144,7 +8214,7 @@ window.API = {
          "g": "core",
          "n": "battle_enemy",
          "t": "核心系统",
-         "d": "所有敌人的父物体。事件通过 User Event 0~13 回调，与 BATTLE_ENEMY_EVENT 枚举一一对应：IDE 里的 User Event 编号 = 枚举值（INIT=0 … BOARD_RESETTING_END=13），对应 .yy 事件文件 Other_10~Other_23。",
+         "d": "所有敌人的父物体。事件通过 User Event 0~15 回调，与 BATTLE_ENEMY_EVENT 枚举一一对应：IDE 里的 User Event 编号 = 枚举值（INIT=0 … FIGHT_DEFEAT=15），对应 .yy 事件文件 Other_10~Other_25。",
          "v": [
             [
                "depth",
@@ -8157,63 +8227,71 @@ window.API = {
          ],
          "rel": [
             [
-               "事件映射（必须记住）",
+               "敌人 User Event 对照表",
                [
                   [
-                     "event_user(10)",
-                     "INIT — 敌人出场，设置名字/DEF/行动"
+                     "User Event 0",
+                     "INIT · 敌人出场：SetEnemyName / SetEnemyDEF / SetEnemyActionNumber / SetEnemyActionName"
                   ],
                   [
-                     "event_user(11)",
-                     "BATTLE_START — 战斗开始"
+                     "User Event 1",
+                     "BATTLE_START · 整场战斗开始，做一次性演出"
                   ],
                   [
-                     "event_user(12)",
-                     "MENU_START — 进入菜单"
+                     "User Event 2",
+                     "MENU_START · 进入菜单，通常开菜单对话"
                   ],
                   [
-                     "event_user(13)",
-                     "MENU_SWITCH — 切换菜单"
+                     "User Event 3",
+                     "MENU_SWITCH · 切换子菜单"
                   ],
                   [
-                     "event_user(14)",
-                     "MENU_CHOICE_SWITCH — 菜单光标移动"
+                     "User Event 4",
+                     "MENU_CHOICE_SWITCH · 菜单光标移动（做音效反馈）"
                   ],
                   [
-                     "event_user(15)",
-                     "MENU_END — 菜单结束"
+                     "User Event 5",
+                     "MENU_END · 菜单阶段结束"
                   ],
                   [
-                     "event_user(16)",
-                     "DIALOG_START — 对话开始"
+                     "User Event 6",
+                     "DIALOG_START · 菜单对话开始"
                   ],
                   [
-                     "event_user(17)",
-                     "DIALOG_END — 对话结束"
+                     "User Event 7",
+                     "DIALOG_END · 菜单对话结束"
                   ],
                   [
-                     "event_user(18)",
-                     "TURN_PREPARATION_START — 回合准备开始（设回合参数！）"
+                     "User Event 8",
+                     "TURN_PREPARATION_START · 设置回合时长、战斗框和灵魂偏移"
                   ],
                   [
-                     "event_user(19)",
-                     "TURN_PREPARATION_END — 回合准备结束"
+                     "User Event 9",
+                     "TURN_PREPARATION_END · 回合准备结束"
                   ],
                   [
-                     "event_user(20)",
-                     "TURN_START — 回合开始（放弹幕！）"
+                     "User Event 10",
+                     "TURN_START · 回合正式开始，在这里生成攻击弹幕"
                   ],
                   [
-                     "event_user(21)",
-                     "TURN_END — 回合结束"
+                     "User Event 11",
+                     "TURN_END · 回合结束，清理自建实例"
                   ],
                   [
-                     "event_user(22)",
-                     "BOARD_RESETTING_START — 框复位开始"
+                     "User Event 12",
+                     "BOARD_RESETTING_START · 战斗框开始复位"
                   ],
                   [
-                     "event_user(23)",
-                     "BOARD_RESETTING_END — 框复位结束"
+                     "User Event 13",
+                     "BOARD_RESETTING_END · 战斗框已复位，默认返回菜单"
+                  ],
+                  [
+                     "User Event 14",
+                     "FIGHT_HIT · 扣血后仅通知被击中的敌人。MISS 时跳过。"
+                  ],
+                  [
+                     "User Event 15",
+                     "FIGHT_DEFEAT · 血条归零后、移除敌人前触发，可在此生成死亡粒子。"
                   ]
                ]
             ],
@@ -8231,19 +8309,21 @@ window.API = {
                ]
             ]
          ],
-         "hot": true
+         "hot": true,
+         "manual": true
       },
       {
          "g": "core",
          "n": "battle_enemy_test",
          "t": "核心系统",
-         "d": "引擎自带的演示敌人，继承自 battle_enemy，无精灵、无自有变量。它在 User Event 8（TURN_PREPARATION_START）里每回合生成 turn_test 演示物体：矩形战斗框 + 蓝色灵魂，回合里按空格 / 左 Alt / 小键盘 0 分别体验骨头长度动画、紫色灵魂轨道、龙骨炮齐射。引擎默认遭遇 0 的 enemy_0 就是它，Encounter_Start(0) 即可直接跑通遭遇战。",
+         "d": "默认遭遇的练习靶占用槽位 1，初始 HP 为 60。User Event 14 用 Shake_Create 让靶子左右抖动，User Event 15 用 battle_death_particle 让靶子从上到下消散。",
          "v": [
             [
-               "（继承）",
-               "无自有变量；仅有的逻辑是 User Event 8（TURN_PREPARATION_START）里生成 turn_test 演示物体"
+               "_hit_offset",
+               "靶子的水平绘制偏移，抖动结束后回到 0。"
             ]
-         ]
+         ],
+         "manual": true
       },
       {
          "g": "fx",
@@ -8269,7 +8349,7 @@ window.API = {
          "g": "ui",
          "n": "battle_menu_fight",
          "t": "界面",
-         "d": "FIGHT 攻击条的主控。创建时会自动对齐到 battle_board 中心，负责瞄准、挥刀与伤害结算三个阶段。",
+         "d": "瞄准时锁定目标实例，每次攻击只结算一次。自定义面板重写 DAMAGE 或 END 时，可调用 event_inherited() 复用扣血和击败逻辑。",
          "v": [
             [
                "depth",
@@ -8289,16 +8369,16 @@ window.API = {
                "FIGHT 三个阶段（User Event）",
                [
                   [
-                     "event_user(10)",
+                     "event_user(0)",
                      "ANIM —— 播放挥刀动画"
                   ],
                   [
-                     "event_user(11)",
-                     "AIM —— 瞄准条左右移动阶段"
+                     "event_user(1)",
+                     "DAMAGE · 扣除 HP，弹出伤害数字并播放血条动画"
                   ],
                   [
-                     "event_user(12)",
-                     "DAMAGE —— 判定命中并显示伤害"
+                     "event_user(2)",
+                     "END · 处理被击败的敌人并结束本次攻击"
                   ]
                ]
             ]
@@ -8325,7 +8405,7 @@ window.API = {
          "g": "ui",
          "n": "battle_menu_fight_hp_bar",
          "t": "界面",
-         "d": "FIGHT 界面右下角的玩家 HP 条。命中后会播放血条从旧值滚到新值的动画，让扣血看得见。",
+         "d": "选敌时每个敌人对应一条血条。绿色表示剩余 HP，红色表示损失的 HP，旁边不显示数值。",
          "v": [
             [
                "depth",
@@ -8353,7 +8433,7 @@ window.API = {
          "g": "ui",
          "n": "battle_menu_fight_knife",
          "t": "界面",
-         "d": "FIGHT 的刀本体。以 battle_menu_fight 为父物体，负责瞄准条的移动、按键判定与命中时机。",
+         "d": "按下确认键时根据总攻击力、防御和位置计算伤害，中心区域为 2.2 倍，命中至少造成 1 点伤害。超时显示 MISS。",
          "v": [
             [
                "_dir",
@@ -8810,17 +8890,18 @@ window.API = {
          "g": "core",
          "n": "battle_turn",
          "t": "核心系统",
-         "d": "回合内计时与状态推进。event_user(10~13) 对应 TURN_PREPARATION_START / _END / TURN_START / TURN_END。",
+         "d": "回合控制器的父物体。User Event 0、1 对应准备开始和结束。User Event 2 把 start 设为 1 并调用 Battle_SetTurnTime(-1)。User Event 3 销毁自身。子物体覆盖 Step 时调用 event_inherited() 才会沿用计时。",
          "v": [
             [
                "start",
-               "本回合起始时刻（帧计数）"
+               "开打标记，准备时为 0，回合开始后为 1。"
             ],
             [
                "time",
-               "本回合已经过的帧数"
+               "start 为真时，父物体 Step 每步加 1。它和战斗的剩余时间分别计数。"
             ]
-         ]
+         ],
+         "manual": true
       },
       {
          "g": "core",
@@ -10349,7 +10430,7 @@ window.API = {
                "店主事件（User Event）",
                [
                   [
-                     "event_user(10~15)",
+                     "event_user(10~13)",
                      "商店各阶段的回调：进入、选物品、购买、结算等，在这里改文案与判断"
                   ]
                ]
@@ -10917,13 +10998,18 @@ window.API = {
          "g": "core",
          "n": "turn_test",
          "t": "核心系统",
-         "d": "回合测试物件，继承自 battle_turn。用于单独验证回合推进、计时与结束条件，不参与正式战斗流程。",
+         "d": "默认测试回合使用蓝魂。FIGHT 后持续 2 秒，其他入口不限时。按空格测试骨长补间，按 Alt 测试紫魂轨道，按小键盘 0 测试龙骨炮。",
          "v": [
             [
                "（继承）",
-               "无自有变量，创建时读按键操作来手动推进回合"
+               "使用 battle_turn 的 start 和 time。"
+            ],
+            [
+               "l",
+               "空格生成的骨头实例，供设置透明度和长度补间。"
             ]
-         ]
+         ],
+         "manual": true
       },
       {
          "g": "ui",
@@ -11270,7 +11356,7 @@ window.API = {
       [
          "TURN_PREPARATION_START",
          "8",
-         "设置本回合面板参数与时长，并生成预告弹幕"
+         "设置回合时长、战斗框和灵魂偏移"
       ],
       [
          "TURN_PREPARATION_END",
@@ -11290,39 +11376,49 @@ window.API = {
       [
          "BOARD_RESETTING_START",
          "12",
-         "面板复位开始"
+         "战斗框开始复位"
       ],
       [
          "BOARD_RESETTING_END",
          "13",
-         "面板复位结束"
+         "战斗框已复位，默认返回菜单"
+      ],
+      [
+         "FIGHT_HIT",
+         "14",
+         "扣血后仅通知被击中的敌人。MISS 时跳过。"
+      ],
+      [
+         "FIGHT_DEFEAT",
+         "15",
+         "血条归零后、移除敌人前触发，可在此生成死亡粒子。"
       ]
    ],
    "boneTypes": [
       {
          "t": "0",
-         "n": "普通伤害",
-         "d": "撞到就 Player_HurtKr()，最常见"
+         "n": "白色",
+         "d": "接触时调用 Player_HurtKr()。"
       },
       {
          "t": "1",
-         "n": "移动时伤害",
-         "d": "仅在玩家移动（global.moving）时造成伤害，逼玩家停手"
+         "n": "蓝色",
+         "d": "global.moving 为真时调用 Player_HurtKr()，停下可以躲过。"
       },
       {
          "t": "2",
-         "n": "静止时伤害",
-         "d": "仅在玩家静止时造成伤害，逼玩家持续移动"
+         "n": "橙色",
+         "d": "global.moving 为假时调用 Player_HurtKr()，保持移动可以躲过。"
       },
       {
          "t": "3",
-         "n": "治疗",
-         "d": "不造成伤害，改为 Player_Heal(1)。做「绿色弹幕」用"
+         "n": "绿色",
+         "d": "碰撞回调中执行 Player_Heal(1)。想让骨头只补一次血，可设 disposable = 1。"
       },
       {
          "t": "4",
-         "n": "一次性伤害",
-         "d": "撞到即销毁（disposable = 1），适合子弹"
+         "n": "黄色",
+         "d": "骨头命中时调用 Player_HurtKr()，设 disposable = 1 才会在触碰后消失。黄色光束命中会自行销毁。"
       }
    ],
    "objectsGroups": [
@@ -11358,7 +11454,7 @@ window.API = {
       }
    ],
    "snippets": {
-      "enemyFull": "// ============ 一个完整敌人的写法 ============\n// 物体名 obj_sans，父物体必须设为 battle_enemy\n\n// ---------- User Event 0 · INIT ----------\nBattle_SetEnemyName(0, \"Sans\");\nBattle_SetEnemyDEF(0, 1);\nBattle_SetEnemyActionNumber(0, 3);\nBattle_SetEnemyActionName(0, 0, \"Check\");\nBattle_SetEnemyActionName(0, 1, \"Joke\");\nBattle_SetEnemyActionName(0, 2, \"Spare\");\n\n// ---------- User Event 8 · TURN_PREPARATION_START ----------\n// 把面板变成正方形的审判场\nBattle_SetTurnInfo(BATTLE_TURN.TIME, 60 * 10);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_X, 320);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_Y, 240);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_UP, 90);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_DOWN, 90);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_LEFT, 180);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_RIGHT, 180);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_MOVE_EASE, ANIM_EASE.IN_OUT);\nBattle_SetTurnInfo(BATTLE_TURN.SOUL_X, 0);\nBattle_SetTurnInfo(BATTLE_TURN.SOUL_Y, 60);\n\n// ---------- User Event 10 · TURN_START ----------\n// 简单骨墙推进\nif (Battle_GetTurnNumber() <= 3) {\n    Battle_MakeBoneTwoH(320, 320, -4, 0, 1, 0, 90, 0);\n} else {\n    // 后期加加斯特冲击波\n    Battle_MakeGB(320, 100, battle_soul.x, battle_soul.y, 90, 90, 1, 1, 0);\n}\n\n// ---------- User Event 11 · TURN_END ----------\n// 清理自己额外创建的实例\ninstance_destroy(obj_my_temp_effect);",
+      "enemyFull": "// battle_enemy_test，替换默认的 turn_test 生成语句\n// User Event 0 · INIT\nBattle_SetEnemyActionNumber(_enemy_slot, 2);\nBattle_SetEnemyActionName(_enemy_slot, 0, \"* 检查\");\nBattle_SetEnemyActionName(_enemy_slot, 1, \"* 招手\");\n\n// User Event 8 · TURN_PREPARATION_START\n// 替换原来创建 turn_test 的那一行\nBattle_SetTurnInfo(BATTLE_TURN.TIME, GAME_FPS * 6);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_X, 320);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_Y, 240);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_LEFT, 65);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_RIGHT, 65);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_UP, 65);\nBattle_SetTurnInfo(BATTLE_TURN.BOARD_DOWN, 65);\n\n// User Event 10 和 Step 见手册的大风车示例。",
       "customBullet": "// ============ 自定义弹幕物体 ============\n// 物体 obj_sun_bullet，父物体设为 battle_bullet\n\n// ---------- Create ----------\nevent_inherited();\ndepth = DEPTH_BATTLE.BULLET;\ntype    = 0;        // 普通伤害\nout     = 1;        // 可以在面板外活动\nduration = 120;     // 活 2 秒\nauto_destroy = 1;   // 回合结束自动销毁\ndisposable = 1;     // 撞一次就消失\nhspeed = 2;\nvspeed = 3;\nimage_blend = c_yellow;\n\n// ---------- Step ----------\nimage_angle += 6;                 // 自转\n\n// ---------- User Event 0 · SOUL_COLLISION ----------\n// 撞到灵魂时的自定义反应\nwith (other) { Battle_CallSoulEventHurt(); }\ninstance_destroy();\n\n// ---------- User Event 1 · TURN_END ----------\ninstance_destroy();\n\n// 生成它：\n// var b = instance_create_depth(x, y, DEPTH_BATTLE.BULLET, obj_sun_bullet);",
       "overworldDialog": "// ============ 地图互动与对话 ============\n\n// ---------- 触发对话（char_sans 的 Create 或碰撞事件内） ----------\nif (Input_IsPressed(INPUT.CONFIRM) && place_meeting(x, y, char_player)) {\n    Dialog_Add(\"* 你好啊。\");\n    Dialog_Add(\"* 最近过得怎么样？\");\n    Dialog_Add(\"* [1] 还行  [2] 不太好\");   // 选项写在文本里\n    Dialog_Start(true, \"还行\", \"不太好\");\n}\n\n// 读取玩家选择\nvar choice = Player_GetTextTyperChoice();\n\n// ---------- 触发战斗 ----------\nif (Dialog_IsEmpty() && choice == 1) {\n    Encounter_Start(ENC_SANS);          // 带遭遇动画\n}\n\n// ---------- 存档点 ----------\n// char_save 的交互里\nStorage_SaveGame();\n\n// ---------- 房间切换 ----------\n// trigger_warp 里\nStorage_SetTempFlag(FLAG_TEMP_TRIGGER_WARP_LANDMARK, \"from_left\");\nroom_goto(room_area_1);",
       "customItem": "// ============ 自定义物品 ============\n// 新建 script：CustomItem_HealPotion\n\nfunction CustomItem_HealPotion() : ItemType() constructor {\n    _price_buy  = 20;\n    _price_sell = 10;\n\n    function GetName() {\n        return \"治疗药水\";\n    }\n\n    function OnUse(inventory, index) {\n        if (Player_GetHp() >= Player_GetHpMax()) {\n            Dialog_Add(\"* 你的 HP 已经满了。\");\n        } else {\n            var healed = 20;\n            Player_Heal(healed);\n            Dialog_Add(Item_GetTextHeal(healed));\n            inventory.Remove(index);   // 用掉\n        }\n        Dialog_Start();\n    }\n\n    function OnInfo(inventory, index) {\n        Dialog_Add(\"* 一瓶红色的药水。&* 回复 20 HP。\");\n        Dialog_Start();\n    }\n}\n\n// ---------- 然后在 Item_Custom() 里注册 ----------\n#macro ITEM_HEAL_POTION \"heal_potion\"\nitemTypes.Register(ITEM_HEAL_POTION, new CustomItem_HealPotion());\n\n// ---------- 在 Player_CustomInitialData() 里发放 ----------\nItem_GetInventoryItems().Add(ITEM_HEAL_POTION);",

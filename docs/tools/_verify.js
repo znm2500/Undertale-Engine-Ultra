@@ -1,13 +1,14 @@
 // 手册校验 v2：含 Examples 分级筛选的渲染验证
 const fs = require('fs');
 const vm = require('vm');
-const path = 'C:/Users/Weaver/Documents/GitHub/Undertale-Engine-Ultra/docs/';
+const path = require('path').resolve(__dirname, '..') + '/';
 const out = [];
 const log = (...a) => out.push(a.join(' '));
 
 const html = fs.readFileSync(path + 'index.html', 'utf8');
 const apiSrc = fs.readFileSync(path + 'manual-api.js', 'utf8');
-const exSrc = fs.readFileSync(path + 'manual-examples.js', 'utf8');
+const exampleScripts = [...html.matchAll(/<script src="(manual-examples\.js|examples\/[\w-]+\.js)"><\/script>/g)];
+const exSrc = exampleScripts.map(([,file]) => fs.readFileSync(path + file, 'utf8')).join('\n');
 
 // ---------- 1. 编码 / 符号 / 语法 ----------
 log('== 编码 ==');
@@ -62,6 +63,7 @@ function makeStub() {
 const { store, el } = makeStub();
 
 const doc = {
+  documentElement: {},
   getElementById: (id) => el(id),
   querySelectorAll: () => [],
   querySelector: () => null,
@@ -70,6 +72,8 @@ const doc = {
 };
 const win = {
   innerWidth: 1200,
+  location: { hash: '' },
+  history: { replaceState() {} },
   scrollTo() {},
   addEventListener() {},
   document: doc,
@@ -88,6 +92,8 @@ const ctx = {
 };
 ctx.globalThis = ctx;
 vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path + 'manual-i18n.js', 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(path + 'manual-translations.js', 'utf8'), ctx);
 
 log('');
 log('== 渲染 ==');
@@ -144,19 +150,40 @@ const hOne3 = view('示例详情 ex_item_heal_potion', 'curExLv="all";curEx="ex_
 // ---------- 4. 渲染产物检查 ----------
 log('');
 log('== 产物检查 ==');
+const images = EXAMPLES.flatMap(e=>e.code.filter(c=>c.lang==='img').map(c=>c.b));
+const attacks = EXAMPLES.filter(e=>e.api);
+const attackCode = id => attacks.find(e=>e.id===id).code.filter(c=>c.lang==='gml').map(c=>c.b).join('\n');
+const windmill = attackCode('ex_gb_windmill');
+const wave = attackCode('ex_wave_bones');
 const checks = [
   ['教程视图 有内容', hTut.length > 500],
-  ['教程只保留「引擎速览」一节', hTut.includes('引擎速览') && !hTut.includes('引擎的启动流程')],
-  ['教程章节数 == 1', HTML_TUT_COUNT === 1],
-  ['教程引擎版本 v2.0.1', hTut.includes('ENGINE_VERSION v2.0.1') && !html.includes('ENGINE_VERSION v1.4.0')],
+  ['教程包含速览和弹幕回合', hTut.includes('引擎速览') && hTut.includes('从一次发射到整轮弹幕') && HTML_TUT_COUNT >= 2],
+  ['教程渲染了颜色表和弹幕入口', hTut.includes('global.moving') && hTut.includes('ex_gb_windmill') && !/__ATTACKS__|__BONETYPES__/.test(hTut)],
+  ['教程引擎版本 v2.1.0', hTut.includes('ENGINE_VERSION v2.1.0') && !html.includes('ENGINE_VERSION v2.0.1')],
   ['示例视图 有内容', hEx.length > 500 && hEx.includes('battle_enemy_test')],
-  ['示例分级标题为 1（均为入门）', (hEx.match(/class="exgrt"/g) || []).length === 1],
-  ['示例画面块渲染正常（外链图）', hEx.includes('imgpic') && (hEx.match(/<img class="imgpic" loading="lazy" src="img\//g) || []).length === 3],
-  ['示例图片文件已落盘', ['img/ex1-battle-turn_test.gif','img/ex2-act-menu-dialog.gif','img/ex3-battle-use-medicine.gif'].every(f => fs.existsSync(path + f))],
+  ['示例分级与数据一致', (hEx.match(/class="exgrt"/g) || []).length === new Set(EXAMPLES.map(e=>e.level)).size],
+  ['示例画面块渲染正常（外链图）', hEx.includes('imgpic') && (hEx.match(/<img class="imgpic" loading="lazy" src="img\//g) || []).length === images.length],
+  ['示例图片文件已落盘', images.length >= 5 && images.every(f => fs.existsSync(path + f))],
+  ['弹幕示例名称唯一且关联函数存在', new Set(EXAMPLES.map(e=>e.id)).size === EXAMPLES.length && attacks.every(e=>e.api.every(n=>API.functions.some(f=>f.n===n)))],
+  ['攻击示例可按函数名检索', vm.runInContext('exampleIndex.get("ex_gb_windmill").includes("battle_makegb") && exampleIndex.get("ex_wave_bones").includes("battle_makebonetwov")', ctx)],
+  ['弹幕详情独立显示并包含对应 GIF、事件和函数', attacks.length >= 2 && attacks.every(e => {
+    const h = view('  ' + e.title, 'curExLv="进阶";pickEx(' + JSON.stringify(e.id) + ')');
+    return (h.match(/class="sec ex"/g)||[]).length === 1 && h.includes(e.code.find(c=>c.lang==='img').b) &&
+      (h.match(/class="imgpic"/g)||[]).length === 1 && h.includes('Step') && h.includes('download="'+e.id+'.gml"') &&
+      h.includes('User Event 8') && h.includes('User Event 10') && h.includes(e.api[0]) && hApi.includes(e.id);
+  })],
+  ['波浪骨单独发射上下骨头', wave.includes('Battle_MakeBoneTwoV(') && wave.includes('sin(') && !wave.includes('Battle_MakeGB(')],
+  ['大风车仅使用龙骨炮，沿半径入场并转向圆心', !windmill.includes('Battle_MakeBone') &&
+    ['x','y'].every(axis=>[500,230].every(radius=>windmill.includes('lengthdir_'+axis+'('+radius+', _a)'))) &&
+    /Battle_MakeGB\(_sx, _sy, _x, _y, _a, _a \+ 180,\s*2, 2, 0,/.test(windmill)],
+  ['大风车四边各 65 并保留战斗 UI', ['UP','DOWN','LEFT','RIGHT'].every(k=>windmill.includes('BATTLE_TURN.BOARD_'+k+', 65)')) &&
+    windmill.includes('with (battle_ui)') && windmill.includes('with (battle_button)')],
+  ['敌人事件表与枚举编号一致', API.objects.find(o=>o.n==='battle_enemy').rel[0][1].every(([n,d],i)=>n==='User Event '+i && d.includes(API.enemyEvents[i][0]))],
   ['示例无 base64 图片残留', !hEx.includes('data:image')],
   ['示例全部 有筛选栏', hEx.includes('class="apibar"')],
   ['示例全部 无 undefined', !hEx.includes('undefined')],
-  ['函数视图 有 449 条', (hApi.match(/class="api"/g) || []).length === 449],
+  ['函数视图包含 452 个函数和敌人 HP 接口', (hApi.match(/class="api"/g) || []).length === 452 && ['Battle_GetEnemyHp','Battle_GetEnemyHpMax','Battle_SetEnemyHp'].every(n=>hApi.includes(n))],
+  ['Path 缓动示例已渲染', hApi.includes('ANIM_TWEEN.PATH') && hApi.includes('pth_ease')],
   ['函数视图 无真实 undefined 泄漏', !/<td>undefined<\/td>|>undefined<|="undefined"/.test(hApi)],
   ['物体视图 有 91 条', (hObj.match(/class="ob"/g) || []).length === 91],
   ['物体视图 有 6 分组', (hObj.match(/class="obgrp"/g) || []).length === 6],
@@ -173,6 +200,35 @@ const checks = [
   ['四个视图均无 ★', ![hTut, hEx, hApi, hObj, hOne].some(s => s.includes('★'))],
 ];
 checks.forEach(([n, ok]) => log((ok ? '  ✓ ' : '  ✗ ') + n));
+
+// Collect the same keys the reader uses, including comments and tutorial table cells.
+log('');
+log('== 五语手册 ==');
+const translations = win.MANUAL_TRANSLATIONS;
+const keys = new Set([...inline.matchAll(/\bt\('([^']+)'/g)].map(m => m[1]));
+const sections = vm.runInContext('TUT_SECTIONS', ctx);
+ctx.localizeManual(API, EXAMPLES, sections, key => { keys.add(key); return key; });
+for (const key of vm.runInContext('[...NAVS.map(n=>n.name), ...EX_LEVELS]', ctx)) keys.add(key);
+const markers = text => (text.match(/\{\w+\}|<\/?(?:b|code)>/g) || []).sort().join(' ');
+const missing = [...keys].filter(key => {
+  const row = translations[key];
+  return !row || row.length !== 4 || row.some(s => !s.trim() || markers(s) !== markers(key));
+});
+log(missing.length ? '  ✗ 翻译缺失或占位符不一致' : '  ✓ 翻译完整', keys.size, missing.slice(0, 5).join(' / '));
+const headings = {zh:'教程', en:'Tutorials', ru:'Уроки', ja:'チュートリアル', ko:'튜토리얼'};
+for (const [lang, heading] of Object.entries(headings)) {
+  vm.runInContext('curEx=null;curExLv=curCat=curObj="all";setLanguage("'+lang+'")', ctx);
+  const render = id => {
+    vm.runInContext('switchView("'+id+'")', ctx);
+    return store.wrap.innerHTML;
+  };
+  const ok = doc.documentElement.lang.split('-')[0] === lang && render('tutorial').includes('>'+heading+'</h2>') &&
+    (render('examples').match(/class="sec ex"/g)||[]).length === EXAMPLES.length &&
+    (render('api').match(/class="api"/g)||[]).length === API.functions.length &&
+    (render('objects').match(/class="ob"/g)||[]).length === API.objects.length &&
+    vm.runInContext('API.functions.every((f,i)=>f.s===sourceAPI.functions[i].s) && EXAMPLES.every(e=>exampleIndex.get(e.id).includes(e.title.toLowerCase()))',ctx);
+  log(ok ? '  ✓' : '  ✗', lang, '标题、条目、函数签名与示例索引');
+}
 
 // ---------- 4.5 图标接线 ----------
 log('');
@@ -283,4 +339,8 @@ const wiring = [
 wiring.forEach(([n, ok]) => log((ok ? '  ✓ ' : '  ✗ ') + n));
 
 fs.writeFileSync(path + '_verify.txt', out.join('\n'), { encoding: 'utf8' });
-console.log('done');
+const failed = out.filter(line=>line.includes('✗'));
+if (failed.length) {
+  console.error(failed.join('\n'));
+  process.exitCode = 1;
+} else console.log('done');

@@ -51,6 +51,8 @@ _enemy_center_pos_y[2]=0;
 _enemy_def[0]=0;
 _enemy_def[1]=0;
 _enemy_def[2]=0;
+_enemy_hp=array_create(3,0);
+_enemy_hp_max=array_create(3,0);
 
 //状�?
 _state=-1;

@@ -8,6 +8,7 @@ function Battle_SetMenu() {
 	}
 
 	battle._menu=MENU;
+	with(battle_menu_fight_hp_bar) instance_destroy();
 	Battle_SetDialog("",false,false);
 	Battle_SetDialog("",false,true);
 	
@@ -35,6 +36,10 @@ function Battle_SetMenu() {
 					text+="{color `yellow`}"
 				}
 				text+=Battle_GetEnemyName(proc)+"{color `white`}&";
+				if(MENU==BATTLE_MENU.FIGHT_TARGET){
+					var bar=instance_create_depth(0,0,DEPTH_BATTLE.UI_HIGH,battle_menu_fight_hp_bar);
+					bar.enemy_slot=proc;
+				}
 			}
 			proc+=1;
 		}
@@ -42,6 +47,7 @@ function Battle_SetMenu() {
 	}
 
 	if(MENU==BATTLE_MENU.FIGHT_AIM){
+		Battle_SetMenuFightDamage(0);
 		Battle_SetMenuFightAnimTime(0);
 		Battle_SetMenuFightDamageTime(0);
 		

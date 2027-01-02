@@ -38,11 +38,11 @@ This is an open-source game engine built with [GameMaker Studio 2](https://www.y
 
 Developers can use this engine as a foundation to create their own *Undertale* fan games or to study its internal workings.
 
-**📖 Online Manual (GitHub Pages): [https://znm2500.github.io/Undertale-Engine-Ultra/](https://znm2500.github.io/Undertale-Engine-Ultra/)** — an interactive Chinese-language manual with API reference (449 functions / 91 objects), tutorials, and playable examples.
+**📖 Online Manual (GitHub Pages): [https://znm2500.github.io/Undertale-Engine-Ultra/](https://znm2500.github.io/Undertale-Engine-Ultra/)** — browse the API reference (452 functions / 91 objects), tutorials, and examples in Simplified Chinese, English, Russian, Japanese, or Korean. Use the language menu at the top right to switch languages.
 
 ### Features
 
-Based on the current project structure, this engine includes the following features:
+**v2.1.0** adds enemy HP bars and damage numbers to FIGHT. The practice target shakes on hit and dissolves into particles when defeated.
 
 *   **Advanced Battle System**:
     *   Turn-based battle flow (`battle_turn`).
@@ -118,11 +118,11 @@ Please support the official game.
 
 开发者可以利用这个引擎作为基础，来创建自己的《Undertale》同人游戏或学习其内部工作原理。
 
-**📖 在线手册（GitHub Pages）：[https://znm2500.github.io/Undertale-Engine-Ultra/](https://znm2500.github.io/Undertale-Engine-Ultra/)** —— 交互式中文手册：449 个函数 / 91 个物体的 API 速查、上手教程与可玩示例。
+**📖 在线手册（GitHub Pages）：[https://znm2500.github.io/Undertale-Engine-Ultra/](https://znm2500.github.io/Undertale-Engine-Ultra/)** —— 在右上角切换简体中文、英语、俄语、日语或韩语，查阅 452 个函数和 91 个物体的 API 说明、上手教程及示例。
 
 ### 主要功能 (Features)
 
-根据现有项目结构，本引擎包含了以下功能：
+**v2.1.0** 为 FIGHT 增加敌人血条和伤害数字。练习靶命中时会抖动，被击败后会化为粒子消散。
 
 *   **高级战斗系统 (Advanced Battle System)**:
     *   回合制战斗流程 (`battle_turn`)。

@@ -6,7 +6,7 @@ function Macro_Game() {
 #macro GAME_AUTHOR "TML&ZNM"
 
 	//Anything you want, must be a string.
-#macro GAME_VERSION "v2.0.1"
+#macro GAME_VERSION "v2.1.0"
 
 	//Anything you want, must be a string.
 	//Can only contain letters, numbers and underscores.

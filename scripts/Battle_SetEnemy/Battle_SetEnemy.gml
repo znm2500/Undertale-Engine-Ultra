@@ -16,12 +16,14 @@ function Battle_SetEnemy() {
 				proc+=1;
 			}
 			battle._enemy[SLOT]=ENEMY;
+			Battle_SetEnemyCenterPos(SLOT,ENEMY.x,ENEMY.y);
 		}
 		if(object_exists(ENEMY)){
 			battle._enemy[SLOT]=instance_create_depth(160*(SLOT+1),240,DEPTH_BATTLE.ENEMY,ENEMY);
 			Battle_SetEnemyCenterPos(SLOT,160*(SLOT+1),160);
 		}
 		battle._enemy[SLOT]._enemy_slot=SLOT;
+		Battle_SetEnemyHp(SLOT,100,100);
 		Battle_CallEnemyEvent(BATTLE_ENEMY_EVENT.INIT,SLOT);
 		return true;
 	}else{

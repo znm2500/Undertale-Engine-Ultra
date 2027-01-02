@@ -437,7 +437,7 @@ if (!global.classic_ui) {
         if (_menu == BATTLE_MENU.FIGHT_ANIM) {
             if (_menu_fight_anim_time > 0) {
                 _menu_fight_anim_time -= 1 * global.delta_time_factor;
-            } else if (_menu_fight_anim_time == 0) {
+            } else if (_menu_fight_anim_time <= 0) {
                 Battle_EndMenuFightAnim();
             }
         } else
@@ -446,7 +446,7 @@ if (!global.classic_ui) {
         if (_menu == BATTLE_MENU.FIGHT_DAMAGE) {
             if (_menu_fight_damage_time > 0) {
                 _menu_fight_damage_time -= 1 * global.delta_time_factor;
-            } else if (_menu_fight_damage_time == 0) {
+            } else if (_menu_fight_damage_time <= 0) {
                 Battle_EndMenuFightDamage();
             }
         } else
@@ -613,7 +613,7 @@ if (_state == BATTLE_STATE.TURN_PREPARATION) {
 //回合内
 if (_state == BATTLE_STATE.IN_TURN) {
     if (_turn_time > 0) {
-        _turn_time -= 1 * global.delta_time_factor;
+        _turn_time = max(0, _turn_time - global.delta_time_factor);
     } else if (_turn_time == 0) {
         Battle_EndTurn();
     }

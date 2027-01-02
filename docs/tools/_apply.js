@@ -111,6 +111,13 @@ for (const it of planFn) {
   e.p = p;                       // 空数组 = 已确认无需参数
   if (old && old.ex) e.ex = old.ex;
   if (old && old.hot) e.hot = true;
+  // 手工校对的参数含具体用途与默认值，通用参数字典无法区分同名参数。
+  if (oldSame && old.manual) {
+    if (JSON.stringify(old.p.map(r=>r[0])) !== JSON.stringify(p.map(r=>r[0]))) {
+      throw new Error('参数有变动，请先核对手册条目 ' + it.name);
+    }
+    Object.assign(e, { s: old.s, p: old.p, d: old.d, manual: true });
+  }
   newFunctions.push(e);
 }
 
@@ -143,7 +150,8 @@ for (const it of planOb) {
   };
 
   // ---- 变量表：手写表（说明最精细）∪ 源码变量全集（按字典补齐）----
-  const hand = (src && src.v && src.v.length) ? src.v
+  const hand = old && old.manual ? old.v
+             : (src && src.v && src.v.length) ? src.v
              : ((old && old.v && old.v.length) ? old.v : []);
   const handMap = new Map(hand.map(r => [String(r[0]).trim(), r]));
   const rows = [], used = new Set();
@@ -163,6 +171,11 @@ for (const it of planOb) {
 
   if ((src && src.rel) || (old && old.rel)) e.rel = (src && src.rel) || old.rel;
   if ((src && src.hot) || (old && old.hot)) e.hot = true;
+  if (old && old.manual) {
+    e.manual = true;
+    e.d = old.d;
+    if (old.rel) e.rel = old.rel;
+  }
   newObjects.push(e);
 }
 

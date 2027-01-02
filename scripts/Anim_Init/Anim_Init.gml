@@ -12,7 +12,8 @@ function Anim_Init() {
         ELASTIC,
         BOUNCE,
         CUSTOM,
-        BEZIER
+        BEZIER,
+        PATH
     };
 
     enum ANIM_EASE {
@@ -937,11 +938,53 @@ function Anim_GetValue(TWEEN, EASE, TIME) {
             r = Bezier_GetEase(EASE, TIME);
         }
         break;
+    case ANIM_TWEEN.PATH:
+        r = __Anim_PathEase(EASE, TIME);
+        break;
     }
 
     return r;
 
 }
+
+/// @description 以开放路径的 X 表示时间、Y 表示进度。X 须单调，首尾坐标自动归一化，允许 Y 超调。
+function __Anim_PathEase(_path, _time) {
+    if (_time <= 0) return 0;
+    if (_time >= 1) return 1;
+    if (!path_exists(_path) || path_get_closed(_path)) return _time;
+    var _last = path_get_number(_path) - 1;
+    if (_last < 1) return _time;
+
+    var _x0 = path_get_point_x(_path, 0), _y0 = path_get_point_y(_path, 0);
+    var _dx = path_get_point_x(_path, _last) - _x0;
+    var _dy = path_get_point_y(_path, _last) - _y0;
+    if (_dx == 0 || _dy == 0) return _time;
+    var _x = _x0 + _time * _dx;
+    var _lo = 0, _hi, _mid, _y;
+    if (path_get_kind(_path) == 0) {
+        // 折线直接按 X 定位线段，避免按弧长采样带来的时间偏差。
+        _hi = _last;
+        while (_hi - _lo > 1) {
+            _mid = (_lo + _hi) >> 1;
+            if ((path_get_point_x(_path, _mid) - _x) * _dx < 0) _lo = _mid;
+            else _hi = _mid;
+        }
+        var _a = path_get_point_x(_path, _lo), _b = path_get_point_x(_path, _hi);
+        if (_a == _b) return _time;
+        _y = lerp(path_get_point_y(_path, _lo), path_get_point_y(_path, _hi), (_x - _a) / (_b - _a));
+    } else {
+        // 平滑路径的控制点不一定在曲线上，反查 GameMaker 实际生成的曲线。
+        _hi = 1;
+        repeat (24) {
+            _mid = (_lo + _hi) * 0.5;
+            if ((path_get_x(_path, _mid) - _x) * _dx < 0) _lo = _mid;
+            else _hi = _mid;
+        }
+        _y = path_get_y(_path, _mid);
+    }
+    return (_y - _y0) / _dy;
+}
+
 function Bezier_CreateStruct(start_x, start_y, last_x, last_y) {
     var bezier = {};
     bezier[$ "startPoint"] = [start_x, start_y];

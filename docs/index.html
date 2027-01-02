@@ -61,7 +61,7 @@ body{
 .nav .item{
   display:block;padding:5px 10px;font-size:13px;color:var(--tx2);
   border-radius:6px;cursor:pointer;position:relative;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  overflow-wrap:anywhere;
 }
 .nav .item.exitem{white-space:normal;line-height:1.45;padding-left:20px;font-size:12.5px;color:var(--tx3)}
 .nav .item:hover{color:var(--tx);background:#212c38}
@@ -77,8 +77,14 @@ body{
   border-bottom:1px solid var(--line);padding:10px 24px;
   display:flex;align-items:center;gap:12px;
 }
-.topbar .crumb{font-size:13px;color:var(--tx3)}
-.wrap{padding:56px 40px 120px;max-width:760px;margin-left:190px}
+.topbar .crumb{font-size:13px;color:var(--tx2);overflow-wrap:anywhere}
+#language{
+  margin-left:auto;flex:none;padding:5px 8px;border:1px solid var(--line2);border-radius:5px;
+  font:13px var(--sans);color:var(--tx);background:var(--side);cursor:pointer;
+}
+#language:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{padding:56px 40px 120px;max-width:760px;margin-left:190px;min-width:0;overflow-wrap:anywhere}
+@media(max-width:1200px){.wrap{margin-left:0}}
 /* ---------- 教程 ---------- */
 .sec{margin-bottom:52px}
 .sec>h3{
@@ -201,8 +207,13 @@ table.pt td:first-child{font-family:var(--mono);color:var(--tx);white-space:nowr
 .exback{display:inline-block;font-size:13.5px;color:var(--acc);cursor:pointer;padding:0}
 .exback:hover{text-decoration:underline}
 .exback::before{content:"← "}
-.tip .go{display:inline-block;margin-left:5px;color:var(--acc);cursor:pointer;
-  text-decoration:underline;text-underline-offset:2px}
+.attack-links{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.attack-links button{border:1px solid var(--line2);border-radius:5px;padding:6px 10px;background:var(--accdim);color:var(--acc);font:inherit;font-size:13.5px;cursor:pointer}
+.attack-links button:hover{border-color:var(--acc)}
+.event-download{display:inline-block;margin-bottom:18px;color:var(--acc);font-size:14px}
+.ex .note{white-space:pre-line;overflow-wrap:anywhere}
+.ex .imgpic{image-rendering:pixelated}
+.card,.api .bd,.ob{overflow-wrap:anywhere}
 /* ---------- 分页 ---------- */
 .pager{
   display:flex;justify-content:space-between;gap:20px;
@@ -218,7 +229,8 @@ table.pt td:first-child{font-family:var(--mono);color:var(--tx);white-space:nowr
 @media(max-width:900px){
   .side{position:fixed;left:0;top:0;z-index:100;transform:translateX(-100%);transition:.2s}
   .side.show{transform:none}
-  .wrap{padding:28px 20px 90px;margin-left:0}
+  .wrap{padding:28px 20px 90px;margin-left:0;min-width:0;width:100%}
+  table.pt td:first-child,.rel td:first-child{white-space:normal;overflow-wrap:anywhere}
   .topbar{padding:10px 16px}
   .menubtn{display:block;border:0;background:transparent;color:var(--tx2);
     padding:4px 8px;cursor:pointer;font-size:16px}
@@ -242,16 +254,50 @@ table.pt td:first-child{font-family:var(--mono);color:var(--tx);white-space:nowr
 
   <main class="main" data-page-node-id="F39sNXNCcwxd1uRelMIpxT">
     <div class="topbar" data-page-node-id="mybmbBMC0G6AfV12xKE4CZ">
-      <button class="menubtn" onclick="document.getElementById('side').classList.toggle('show')" data-page-node-id="jb3xI5DAGHIHcIqe1znDXn">☰</button>
-      <div class="crumb" id="crumb" data-page-node-id="yMg9ZLtRqmdERhp5J1CUtH">教程</div>
+      <button class="menubtn" id="menu" onclick="document.getElementById('side').classList.toggle('show')" data-page-node-id="jb3xI5DAGHIHcIqe1znDXn">☰</button>
+      <div class="crumb" id="crumb" data-page-node-id="yMg9ZLtRqmdERhp5J1CUtH">'+t('教程')+'</div>
+      <select id="language" aria-label="语言">
+        <option value="zh" lang="zh-CN">简体中文</option>
+        <option value="en" lang="en">English</option>
+        <option value="ru" lang="ru">Русский</option>
+        <option value="ja" lang="ja">日本語</option>
+        <option value="ko" lang="ko">한국어</option>
+      </select>
     </div>
     <div class="wrap" id="wrap" data-page-node-id="t8GHD5UNB3GkN5XRHCgsdU"></div>
   </main>
 </div>
 
+<script src="manual-i18n.js"></script>
+<script src="manual-translations.js"></script>
 <script src="manual-api.js"></script>
 <script src="manual-examples.js"></script>
+<script src="examples/wave-bones.js"></script>
+<script src="examples/gb-windmill.js"></script>
 <script>
+const sourceAPI=window.API, sourceExamples=window.EXAMPLES;
+let API, EXAMPLES, sections, exampleIndex;
+const language=document.getElementById('language');
+const languages=['zh','en','ru','ja','ko'];
+const languageKey='ultra.manual.language';
+let locale='zh';
+function initialLanguage(){
+  try{
+    const saved=window.localStorage.getItem(languageKey);
+    if(languages.includes(saved)) return saved;
+  }catch{}
+  for(const tag of navigator.languages || [navigator.language || 'zh']){
+    const code=tag.split('-')[0].toLowerCase();
+    if(languages.includes(code)) return code;
+  }
+  return 'zh';
+}
+function t(key, values){
+  const row=window.MANUAL_TRANSLATIONS?.[key];
+  const text=row?.[languages.indexOf(locale)-1] || key;
+  return values ? text.replace(/\{(\w+)\}/g, (_,name)=>values[name]) : text;
+}
+
 /* ===================== 代码高亮 ===================== */
 const GML_KW = /\b(if|else|while|for|repeat|do|until|switch|case|default|break|continue|return|var|globalvar|function|constructor|new|delete|try|catch|throw|with|enum|macro|static|self|other|noone|undefined|true|false|infinity|div|mod|and|or|not)\b/g;
 function esc(s){
@@ -259,6 +305,7 @@ function esc(s){
   if(typeof s!=='string') s=String(s);
   return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 }
+function attr(s){return esc(s).replace(/"/g,'&quot;');}
 function hl(code){
   let s = esc(code);
   // 注释
@@ -283,7 +330,7 @@ function hl(code){
   return s;
 }
 function code(t){return '<pre><code>'+hl(t)+'</code></pre>';}
-function imgBlock(b){ if(/^data:image\//.test(b)) return '<img class="imgpic" loading="lazy" src="'+b+'" alt="">'; if(/^img\//.test(b)) return '<img class="imgpic" loading="lazy" src="'+esc(b)+'" alt="">'; return '<div class="imgph">'+esc(b||'截图 / GIF 待补')+'</div>'; }
+function imgBlock(b,caption){ if(/^data:image\//.test(b)) return '<img class="imgpic" loading="lazy" src="'+b+'" alt="">'; if(/^img\//.test(b)) return '<img class="imgpic" loading="lazy" src="'+esc(b)+'" alt="'+attr(caption)+'">'; return '<div class="imgph">'+esc(b||t('截图 / GIF 待补'))+'</div>'; }
 
 /* ===================== 侧栏导航 ===================== */
 const NAVS = [
@@ -297,31 +344,60 @@ let curView='tutorial', curCat='all', curEx=null, curObj='all', curExLv='all';
 // 示例的分类：取自数据里每条示例的 level 字段，按固定顺序排列
 const EX_LEVELS = ['入门','进阶','实用','必读'];
 
+function setLanguage(code){
+  locale=code;
+  language.value=code;
+  language.ariaLabel=t('语言');
+  document.documentElement.lang=code==='zh'?'zh-CN':code;
+  document.title='UNDERTALE Engine Ultra '+t('开发手册');
+  document.getElementById('menu').ariaLabel=t('打开导航');
+  qEl.placeholder=t('搜索…');
+  qEl.ariaLabel=qEl.placeholder;
+  const manual=code==='zh'
+    ? {api:sourceAPI,examples:sourceExamples,sections:TUT_SECTIONS}
+    : localizeManual(sourceAPI,sourceExamples,TUT_SECTIONS,t);
+  API=manual.api;
+  EXAMPLES=manual.examples;
+  sections=manual.sections;
+  exampleIndex=new Map(EXAMPLES.map(e=>[e.id,
+    [e.title,e.scene,t(e.level),...(e.api||[]),...(e.files||[]).flatMap(f=>[f.t,f.b]),
+      ...e.code.flatMap(c=>[c.t,c.b])].join(' ').toLowerCase()
+  ]));
+  buildNav();
+}
+function attackLinks(name){
+  const list=EXAMPLES.filter(e=>e.api && (!name || e.api.includes(name)));
+  if(!list.length) return '';
+  return '<div class="attack-links">'+list.map(e=>
+    `<button type="button" onclick="pickEx('${e.id}')">${esc(e.title.split(' · ')[0])} · GIF</button>`
+  ).join('')+'</div>';
+}
+
 function buildNav(){
   const nav=document.getElementById('nav');
   let h='';
   NAVS.forEach(n=>{
     if(n.id==='api'){
       h+='<div class="grp open" data-grp="api">'+
-        '<div class="t" data-nav="api"><span class="caret">▶</span>'+n.name+
+        '<div class="t" data-nav="api"><span class="caret">▶</span>'+t(n.name)+
         '<span class="cnt">'+API.functions.length+'</span></div><div class="items">';
-      h+='<div class="item on" data-cat="all">全部</div>';
+      h+='<div class="item on" data-cat="all">'+t('全部')+'</div>';
       API.categories.forEach(c=>{
         const n2=API.functions.filter(f=>f.c===c.id).length;
-        h+='<div class="item" data-cat="'+c.id+'">'+c.name+
+        h+='<div class="item" data-cat="'+c.id+'">'+esc(c.name)+
            ' <span style="color:var(--tx3)">'+n2+'</span></div>';
       });
       h+='</div></div>';
     }else if(n.id==='examples'){
       // 示例：按 level 分成可折叠分类树，与 Functions / Objects 三者一致
       h+='<div class="grp open" data-grp="ex">'+
-        '<div class="t" data-nav="examples"><span class="caret">▶</span>'+n.name+
+        '<div class="t" data-nav="examples"><span class="caret">▶</span>'+t(n.name)+
         '<span class="cnt">'+EXAMPLES.length+'</span></div><div class="items">';
-      h+='<div class="item on" data-exid="all">全部</div>';
+      h+='<div class="item on" data-exid="all">'+t('全部')+'</div>';
       EX_LEVELS.forEach(lv=>{
         const c=EXAMPLES.filter(e=>e.level===lv).length;
         if(!c) return;
-        h+='<div class="item'+(curExLv===lv?' on':'')+'" data-exlv="'+lv+'">'+lv+
+        h+='<div class="item'+(curExLv===lv?' on':'')+'" data-exlv="'+lv+'">'+t(lv)+
            ' <span style="color:var(--tx3)">'+c+'</span></div>';
       });
       EXAMPLES.forEach(e=>{
@@ -333,9 +409,9 @@ function buildNav(){
       if(n.id==='objects'){
         const gs = API.objectsGroups || [];
         h+='<div class="grp open" data-grp="obj">'+
-          '<div class="t" data-nav="objects"><span class="caret">▶</span>'+n.name+
+          '<div class="t" data-nav="objects"><span class="caret">▶</span>'+t(n.name)+
           '<span class="cnt">'+API.objects.length+'</span></div><div class="items">';
-        h+='<div class="item on" data-objg="all">全部</div>';
+        h+='<div class="item on" data-objg="all">'+t('全部')+'</div>';
         gs.forEach(x=>{
           const c=API.objects.filter(o=>o.g===x.id).length;
           if(!c) return;
@@ -345,7 +421,7 @@ function buildNav(){
         h+='</div></div>';
       }else{
         h+='<div class="grp"><div class="t" data-nav="'+n.id+
-           '"><span class="caret" style="visibility:hidden">▶</span>'+n.name+'</div></div>';
+           '"><span class="caret" style="visibility:hidden">▶</span>'+t(n.name)+'</div></div>';
       }
     }
   });
@@ -380,10 +456,7 @@ function buildNav(){
   });
   nav.querySelectorAll('[data-exid]').forEach(el=>{
     el.onclick=()=>{
-      curEx = el.dataset.exid==='all' ? null : el.dataset.exid;
-      nav.querySelectorAll('[data-exid]').forEach(x=>x.classList.remove('on'));
-      el.classList.add('on');
-      switchView('examples');
+      pickEx(el.dataset.exid);
       if(window.innerWidth<=900) document.getElementById('side').classList.remove('show');
     };
   });
@@ -415,6 +488,7 @@ function markNav(){
 }
 function switchView(v){
   curView=v;
+  if(v!=='examples') syncExampleLink(null);
   markNav();
   if(v==='tutorial') renderTutorial();
   else if(v==='examples') renderExamples();
@@ -423,61 +497,68 @@ function switchView(v){
 }
 
 /* ===================== 底部分页 ===================== */
-const ORDER=[
-  {id:'tutorial', name:'教程'},
-  {id:'examples', name:'示例'},
-  {id:'api',      name:'函数'},
-  {id:'objects',  name:'物体'},
-];
+const ORDER=NAVS;
 function pagerHtml(){
   const i=ORDER.findIndex(x=>x.id===curView);
   if(i<0) return '';
   const prev=ORDER[i-1], next=ORDER[i+1];
   let h='<div class="pager">';
   h += prev
-    ? '<a class="prev" onclick="switchView(\''+prev.id+'\')"><span class="lab">← 上一页</span><div class="ttl">'+prev.name+'</div></a>'
+    ? '<a class="prev" onclick="switchView(\''+prev.id+'\')"><span class="lab">← '+t('上一页')+'</span><div class="ttl">'+t(prev.name)+'</div></a>'
     : '<span></span>';
   h += next
-    ? '<a class="next" onclick="switchView(\''+next.id+'\')"><span class="lab">下一页 →</span><div class="ttl">'+next.name+'</div></a>'
+    ? '<a class="next" onclick="switchView(\''+next.id+'\')"><span class="lab">'+t('下一页')+' →</span><div class="ttl">'+t(next.name)+'</div></a>'
     : '<span></span>';
   return h+'</div>';
 }
 
 /* ===================== 渲染：可玩示例 ===================== */
+function syncExampleLink(id){
+  const current = window.location.hash.slice(1);
+  if(current===id || (!id && !exampleIndex.has(current))) return;
+  window.history.replaceState(null, '', id ? '#'+id : window.location.pathname+window.location.search);
+}
+function eventDownload(e){
+  const sections=e.code.filter(c=>c.lang==='gml').map(c=>'// '+c.t+'\n'+c.b);
+  const source='// battle_enemy_test · '+e.title+'\n// '+t('每段代码分别放入标题指定的事件。')+'\n\n'+sections.join('\n\n')+'\n';
+  return '<a class="event-download" download="'+e.id+'.gml" href="data:text/plain;charset=utf-8,'+
+    encodeURIComponent(source)+'">'+t('下载本篇的分事件代码（.gml）')+'</a>';
+}
 function renderExamples(){
   const one = (curEx && curExLv==='all') ? EXAMPLES.find(e=>e.id===curEx) : null;
+  syncExampleLink(one ? one.id : null);
   const filtering = (curExLv!=='all');
   const list = one ? [one] : EXAMPLES.filter(e=>curExLv==='all'||e.level===curExLv);
   document.getElementById('crumb').innerHTML = one ? esc(one.title)
-    : (filtering ? '示例 · '+curExLv : '示例');
+    : (filtering ? t('示例')+' · '+t(curExLv) : t('示例'));
 
   let h='';
   if(!one){
-    h+='<h2 style="font-size:22px;font-weight:400;margin-bottom:14px">示例</h2>'+
+    h+='<h2 style="font-size:22px;font-weight:400;margin-bottom:14px">'+t('示例')+'</h2>'+
        '<p style="color:var(--tx2);font-size:14.5px;margin-bottom:24px">'+
-       '每个示例都是<b style="color:var(--tx);font-weight:400">完整可运行</b>的：告诉你建什么物体、放在哪、写什么代码。'+
-       '建议按顺序看，前两个吃透了，其余都是同一个套路的变形。</p>';
+       t('第一次做战斗，先用第 1 篇跑通遭遇。想练弹幕，任选下面一篇，把代码分别放进标题指定的事件。搜索框支持函数名和示例正文。')+'</p>'+attackLinks();
 
     // 分级筛选栏
     h+='<div class="apibar">'+
-       '<span class="chip '+(curExLv==='all'?'on':'')+'" onclick="pickExLv(\'all\')">全部 '+EXAMPLES.length+'</span>';
+       '<span class="chip '+(curExLv==='all'?'on':'')+'" onclick="pickExLv(\'all\')">'+t('全部')+' '+EXAMPLES.length+'</span>';
     EX_LEVELS.forEach(lv=>{
       const n=EXAMPLES.filter(e=>e.level===lv).length;
       if(!n) return;
-      h+='<span class="chip '+(curExLv===lv?'on':'')+'" onclick="pickExLv(\''+lv+'\')">'+lv+' '+n+'</span>';
+      h+='<span class="chip '+(curExLv===lv?'on':'')+'" onclick="pickExLv(\''+lv+'\')">'+t(lv)+' '+n+'</span>';
     });
     h+='</div>';
   } else if(one){
-    h+='<div style="margin-bottom:24px"><span class="exback" onclick="pickEx(\'all\')">返回示例列表</span></div>';
+    h+='<div style="margin-bottom:24px"><span class="exback" onclick="pickEx(\'all\')">'+t('返回示例列表')+'</span></div>';
   }
 
   const secHtml = e =>
-    '<div class="sec ex" data-k="'+esc((e.title+' '+e.scene+' '+e.level).toLowerCase())+'">'+
+    '<div class="sec ex" data-example="'+e.id+'">'+
       '<h3>'+esc(e.title)+'</h3>'+
       '<div class="lead">'+esc(e.scene)+
-      ' <span style="color:var(--tx3);font-size:12.5px">· '+esc(e.level)+'</span></div>'+
+      ' <span style="color:var(--tx3);font-size:12.5px">· '+t(e.level)+'</span></div>'+
+      (e.api ? eventDownload(e) : '')+
       (e.files&&e.files.length ? (()=>{
-        let s='<div class="card"><h4>要新建的东西</h4>';
+        let s='<div class="card"><h4>'+t('要新建的东西')+'</h4>';
         e.files.forEach(f=>{
           s+='<p><b style="color:var(--tx);font-weight:400">'+esc(f.t)+'</b></p>'+
              '<pre style="margin-top:4px"><code>'+esc(f.b)+'</code></pre>';
@@ -485,27 +566,34 @@ function renderExamples(){
         return s+'</div>';
       })() : '')+
       e.code.map(c=>'<div class="card"><h4>'+esc(c.t)+'</h4>'+
-        (c.lang==='gml' ? code(c.b) : (c.lang==='img' ? imgBlock(c.b) : '<pre><code>'+esc(c.b)+'</code></pre>'))+'</div>').join('')+
+        (c.lang==='gml' ? code(c.b) : c.lang==='img' ? imgBlock(c.b,c.t) :
+         c.lang==='note' ? '<p class="note">'+esc(c.b)+'</p>' : '<pre><code>'+esc(c.b)+'</code></pre>')+'</div>').join('')+
     '</div>';
 
-  if(curExLv==='all'){
+  if(one){
+    h+=secHtml(one);
+  }else if(curExLv==='all'){
     // 选中「全部」时按分级分段并加小标题，与物体视图一致
     EX_LEVELS.forEach(lv=>{
       const arr=list.filter(e=>e.level===lv);
       if(!arr.length) return;
       h+='<div class="exgrp" data-lv="'+lv+'">'+
-         '<div class="exgrt">'+lv+'<span class="exgrc">'+arr.length+'</span></div>'+
+         '<div class="exgrt">'+t(lv)+'<span class="exgrc">'+arr.length+'</span></div>'+
          arr.map(secHtml).join('')+'</div>';
     });
-    if(!h.includes('class="exgrp"')) h+='<div class="empty">没有匹配的条目</div>';
+    if(!h.includes('class="exgrp"')) h+='<div class="empty">'+t('没有匹配的条目')+'</div>';
   }else{
-    h+='<div id="exlist">'+(list.length?list.map(secHtml).join(''):'<div class="empty">没有匹配的条目</div>')+'</div>';
+    h+='<div id="exlist">'+(list.length?list.map(secHtml).join(''):'<div class="empty">'+t('没有匹配的条目')+'</div>')+'</div>';
   }
   if(!one) h+=pagerHtml();
   document.getElementById('wrap').innerHTML=h;
   try{ window.scrollTo(0,0); }catch(e){}
 }
 function pickEx(id){
+  if(lastKey){
+    qEl.value=''; lastKey='';
+    document.querySelectorAll('[data-exid],[data-exlv],[data-objg]').forEach(x=>x.style.display='');
+  }
   curEx = id==='all' ? null : id;
   curExLv = 'all';
   document.querySelectorAll('[data-exid]').forEach(x=>x.classList.toggle('on',x.dataset.exid===(id||'all')));
@@ -524,16 +612,16 @@ function pickExLv(lv){
 function apiCard(f){
   const sig = '<span class="fx">'+esc(String(f.n||'').split('(')[0])+'</span>' +
     (String(f.s||'').includes('(') ? '<span class="ar">'+esc(String(f.s).slice(String(f.s).indexOf('(')))+'</span>' : '');
-  let h='<div class="api" data-k="'+esc((f.n+' '+f.s+' '+(f.d||'')).toLowerCase())+'">'+
+  let h='<div class="api" data-k="'+attr([f.n,f.s,f.d,...(f.p||[]).flat()].join(' ').toLowerCase())+'">'+
     '<div class="hd"><span class="chev">▶</span><span class="sig">'+sig+'</span>'+
-    (f.hot ? '<span class="hot">重点</span>' : '')+
+    (f.hot ? '<span class="hot">'+t('重点')+'</span>' : '')+
     '<span class="badge">'+esc(f.c)+'</span></div><div class="bd">';
   if(f.d) h+='<div class="desc">'+esc(f.d).replace(/\n/g,'<br>')+'</div>';
-  if(f.p){
+  if(f.p && f.p.length){
     // 参数行有两种写法：[名称, 说明]（2 列）或 [名称, 类型, 说明]（3 列），两种都要能渲染
     const wide = f.p.some(row=>Array.isArray(row) && row.length>=3);
     h+='<table class="pt"><tr>' +
-      (wide ? '<th>参数</th><th>类型</th><th>说明</th>' : '<th>参数</th><th>说明</th>') +
+      (wide ? '<th>'+t('参数')+'</th><th>'+t('类型')+'</th><th>'+t('说明')+'</th>' : '<th>'+t('参数')+'</th><th>'+t('说明')+'</th>') +
       '</tr>' +
       f.p.map(row=>{
         if(!Array.isArray(row)) return '';
@@ -554,16 +642,17 @@ function apiCard(f){
       }).join('')+'</table></div>';
   });
   if(f.ex) h+=code(f.ex);
+  h+=attackLinks(f.n);
   return h+'</div></div>';
 }
 function renderAPI(){
   const list = curCat==='all' ? API.functions : API.functions.filter(f=>f.c===curCat);
   const cat = API.categories.find(c=>c.id===curCat);
-  document.getElementById('crumb').innerHTML = cat ? esc(cat.name) : '函数';
-  let h='<h2 style="font-size:22px;font-weight:400;margin-bottom:14px">函数</h2>';
-  h+='<div class="tip" style="margin-bottom:24px">用搜索框快速定位函数，或点下面的分类筛选。标着<b>重点</b>的是日常写敌人最常用到的条目。</div>';
+  document.getElementById('crumb').innerHTML = cat ? esc(cat.name) : t('函数');
+  let h='<h2 style="font-size:22px;font-weight:400;margin-bottom:14px">'+t('函数')+'</h2>';
+  h+='<div class="tip" style="margin-bottom:24px">'+t('用搜索框快速定位函数，或点下面的分类筛选。标着<b>重点</b>的是日常写敌人最常用到的条目。')+'</div>';
   h+='<div class="apibar">'+
-     '<span class="chip '+(curCat==='all'?'on':'')+'" onclick="pickCat(\'all\')">全部 '+API.functions.length+'</span>';
+     '<span class="chip '+(curCat==='all'?'on':'')+'" onclick="pickCat(\'all\')">'+t('全部')+' '+API.functions.length+'</span>';
   API.categories.forEach(c=>{
     const n=API.functions.filter(f=>f.c===c.id).length;
     if(!n) return;
@@ -571,7 +660,7 @@ function renderAPI(){
   });
   h+='</div>';
   if(cat) h+='<p style="color:var(--tx2);font-size:14px;margin-bottom:22px">'+esc(cat.desc)+'</p>';
-  h+='<div id="apilist">'+(list.length?list.map(apiCard).join(''):'<div class="empty">没有匹配的条目</div>')+'</div>';
+  h+='<div id="apilist">'+(list.length?list.map(apiCard).join(''):'<div class="empty">'+t('没有匹配的条目')+'</div>')+'</div>';
   if(curCat==='all') h+=pagerHtml();
   document.getElementById('wrap').innerHTML=h;
   bindApi();
@@ -594,17 +683,15 @@ function renderObjects(){
   const inGroup = o => curObj==='all' || o.g===curObj;
   const list = API.objects.filter(inGroup);
   const g = groups.find(x=>x.id===curObj);
-  document.getElementById('crumb').innerHTML = g ? esc(g.name) : '物体';
+  document.getElementById('crumb').innerHTML = g ? esc(g.name) : t('物体');
 
-  let h='<h2 style="font-size:22px;font-weight:400;margin-bottom:14px">物体</h2>'+
+  let h='<h2 style="font-size:22px;font-weight:400;margin-bottom:14px">'+t('物体')+'</h2>'+
     '<p style="color:var(--tx2);font-size:14.5px;margin-bottom:24px">'+
-    '引擎共 <b style="color:var(--tx);font-weight:400">'+API.objects.length+'</b> 个物体，按用途分为 '+groups.length+' 类。'+
-    '标着<b>重点</b>的是改引擎时最先要理解的几个。所有敌人物体都必须以 <code>battle_enemy</code> 为父物体，'+
-    '弹幕以 <code>battle_bullet</code> 为父物体。</p>';
+    t('引擎共 {n} 个物体，按用途分为 {g} 类。标着<b>重点</b>的是改引擎时最先要理解的几个。所有敌人物体都必须以 <code>battle_enemy</code> 为父物体，弹幕以 <code>battle_bullet</code> 为父物体。',{n:API.objects.length,g:groups.length})+'</p>';
 
   // 分类筛选栏
   h+='<div class="apibar">'+
-     '<span class="chip '+(curObj==='all'?'on':'')+'" onclick="pickObj(\'all\')">全部 '+API.objects.length+'</span>';
+     '<span class="chip '+(curObj==='all'?'on':'')+'" onclick="pickObj(\'all\')">'+t('全部')+' '+API.objects.length+'</span>';
   groups.forEach(x=>{
     const n=API.objects.filter(o=>o.g===x.id).length;
     if(!n) return;
@@ -618,11 +705,11 @@ function renderObjects(){
     const vkeys = (o.v||[]).map(v=>Array.isArray(v)?v.join(' '):String(v)).join(' ');
     const rkeys = (o.rel||[]).map(r=>Array.isArray(r)?String(r[0]):String(r)).join(' ');
     let s='<div class="ob" data-g="'+esc(o.g||'')+'" data-k="'+
-      esc(((o.n||'')+' '+(o.t||'')+' '+(o.d||'')+' '+vkeys+' '+rkeys).toLowerCase())+'">'+
+      attr(((o.n||'')+' '+(o.t||'')+' '+(o.d||'')+' '+vkeys+' '+rkeys).toLowerCase())+'">'+
       '<h4>'+esc(o.n)+'<span class="tag">'+esc(o.t)+'</span>'+
-      (o.hot ? '<span class="hot">重点</span>' : '')+'</h4>'+
+      (o.hot ? '<span class="hot">'+t('重点')+'</span>' : '')+'</h4>'+
       '<p>'+esc(o.d).replace(/\n/g,'<br>')+'</p>';
-    if(o.v) s+='<table class="pt"><tr><th>变量</th><th>说明</th></tr>'+
+    if(o.v) s+='<table class="pt"><tr><th>'+t('变量')+'</th><th>'+t('说明')+'</th></tr>'+
       o.v.map(v=>'<tr><td>'+esc(v&&v[0])+'</td><td>'+esc(v&&v[1])+'</td></tr>').join('')+'</table>';
     if(o.rel) o.rel.forEach(r=>{
       if(!Array.isArray(r) || !Array.isArray(r[1])) return;
@@ -641,7 +728,7 @@ function renderObjects(){
          render(arr)+'</div>';
     });
   }else{
-    h+='<div id="oblist">'+(list.length?render(list):'<div class="empty">没有匹配的条目</div>')+'</div>';
+    h+='<div id="oblist">'+(list.length?render(list):'<div class="empty">'+t('没有匹配的条目')+'</div>')+'</div>';
   }
 
   h+=pagerHtml();
@@ -655,29 +742,37 @@ function pickObj(g){
 }
 
 /* ===================== 渲染：教程 ===================== */
-const TUT_SECTIONS = [{"h":"引擎速览","lead":"先花三分钟认识项目里有什么、代码怎么组织，后面的写法都建立在这些概念上。","body":"\n      <h4>这是什么</h4>\n      <p>UNDERTALE Engine Ultra 是用 GameMaker Studio 2 制作的 Undertale 同人游戏引擎（当前 <code>ENGINE_VERSION v2.0.1</code>，60 帧），基于 TML 的 UndertaleEngine 改进扩展。打开工程根目录的 <code>UNDERTALE Engine Ultra.yyp</code> 按 F5 即可运行：Logo → 主菜单 → 示例地图 <code>room_area_0</code>，直接就能体验完整的地图、对话与战斗流程。</p>\n\n      <h4>项目里有什么</h4>\n      <table class=\"pt\">\n        <tr><th>目录</th><th>规模</th><th>内容</th></tr>\n        <tr><td>scripts/</td><td>301 个模块</td><td>引擎全部函数，命名前缀即模块名</td></tr>\n        <tr><td>objects/</td><td>91 个物体</td><td>战斗、角色、商店、UI 等实体</td></tr>\n        <tr><td>rooms/</td><td>8 个房间</td><td>初始化、Logo、主菜单、示例地图、战斗、商店、设置、游戏结束</td></tr>\n        <tr><td>sprites/ · sounds/</td><td>91 · 38</td><td>贴图与音频资源</td></tr>\n      </table>\n\n      <h4>脚本层：调函数就够了</h4>\n      <p>引擎所有能力都以 <code>XXX_DoSomething()</code> 函数暴露，<b>前缀即模块</b>。你 90% 的代码只需要调函数，不用碰物体内部：</p>\n      <table class=\"pt\">\n        <tr><th>前缀</th><th>规模</th><th>负责什么</th></tr>\n        <tr><td>Battle_*</td><td>108</td><td>战斗核心：回合流程、战斗框、弹幕、菜单、敌人接口</td></tr>\n        <tr><td>Player_*</td><td>58</td><td>玩家：HP/LV、装备、伤害公式、移动与初始数据</td></tr>\n        <tr><td>Shop_* / Item_* / Inventory</td><td>27</td><td>商店、物品类型、背包</td></tr>\n        <tr><td>Demo_*</td><td>19</td><td>输入录制与回放（调试、自动演示）</td></tr>\n        <tr><td>Encounter_* / Storage_* / BGM_*</td><td>各 14</td><td>遭遇战配置 / 四级存档 / 音乐播放</td></tr>\n        <tr><td>Dialog_* / TextTyper</td><td>8</td><td>对话框与打字机</td></tr>\n        <tr><td>Macro_*</td><td>11</td><td>全部枚举与常量（战斗、输入、存储键名、绘制深度…）</td></tr>\n        <tr><td>Anim / Input / Time / Camera / Fader 等</td><td>—</td><td>补间动画、输入映射、计时、镜头、淡入淡出等基础设施</td></tr>\n      </table>\n\n      <h4>物体层：继承 + User Event</h4>\n      <p>91 个物体里，先记住这几条继承链：</p>\n      <table class=\"pt\">\n        <tr><th>父物体</th><th>现成派生</th><th>怎么用</th></tr>\n        <tr><td>battle_enemy</td><td>battle_enemy_test</td><td>你的敌人把它设为 Parent，在 User Event 0~13 里写回合逻辑</td></tr>\n        <tr><td>battle_bullet</td><td>_bone / _bone_3d / _gb / _arrow</td><td>骨头、冲击波、箭矢都在这条链上，自定义弹幕同样继承它</td></tr>\n        <tr><td>battle_soul</td><td>red / blue / green / yellow / orange / aqua / purple</td><td>七种灵魂玩法，<code>Battle_SetSoul()</code> 一行切换</td></tr>\n        <tr><td>char_*</td><td>char_player / char_sans / char_save / char_sign</td><td>地图角色与交互物</td></tr>\n        <tr><td>trigger_*</td><td>trigger_warp / trigger_shop</td><td>碰撞即触发换图 / 进商店</td></tr>\n      </table>\n      <p>唯一例外是 <code>world</code>：没有父物体和精灵、persistent 常驻，是引擎的总控（详见「物体」页的 world）。</p>\n\n      <h4>数据层：四级存储</h4>\n      <p>所有持久化数据走 <code>Storage_*</code> 函数 + <code>FLAG_*</code> 键名宏（定义在 <code>Macro_Flag</code>），分四级：<b>Static</b>（存档点落盘的进度）、<b>Dynamic</b>（与存档槽绑定的动态数据）、<b>Info</b>（存档界面展示）、<b>Temp</b>（跨房间临时传递，不落盘）。</p>"}];
+const TUT_SECTIONS = [{"h":"引擎速览","lead":"先花三分钟认识项目里有什么、代码怎么组织，后面的写法都建立在这些概念上。","body":"\n      <h4>这是什么</h4>\n      <p>UNDERTALE Engine Ultra 是用 GameMaker Studio 2 制作的 Undertale 同人游戏引擎（当前 <code>ENGINE_VERSION v2.1.0</code>，60 帧），基于 TML 的 UndertaleEngine 改进扩展。打开工程根目录的 <code>UNDERTALE Engine Ultra.yyp</code> 按 F5 即可运行：Logo → 主菜单 → 示例地图 <code>room_area_0</code>，直接就能体验完整的地图、对话与战斗流程。</p>\n\n      <h4>项目里有什么</h4>\n      <table class=\"pt\">\n        <tr><th>目录</th><th>规模</th><th>内容</th></tr>\n        <tr><td>scripts/</td><td>301 个模块</td><td>引擎全部函数，命名前缀即模块名</td></tr>\n        <tr><td>objects/</td><td>91 个物体</td><td>战斗、角色、商店、UI 等实体</td></tr>\n        <tr><td>rooms/</td><td>8 个房间</td><td>初始化、Logo、主菜单、示例地图、战斗、商店、设置、游戏结束</td></tr>\n        <tr><td>sprites/ · sounds/</td><td>92 · 38</td><td>贴图与音频资源</td></tr>\n      </table>\n\n      <h4>脚本层：调函数就够了</h4>\n      <p>引擎所有能力都以 <code>XXX_DoSomething()</code> 函数暴露，<b>前缀即模块</b>。你 90% 的代码只需要调函数，不用碰物体内部：</p>\n      <table class=\"pt\">\n        <tr><th>前缀</th><th>规模</th><th>负责什么</th></tr>\n        <tr><td>Battle_*</td><td>108</td><td>战斗核心：回合流程、战斗框、弹幕、菜单、敌人接口</td></tr>\n        <tr><td>Player_*</td><td>58</td><td>玩家：HP/LV、装备、伤害公式、移动与初始数据</td></tr>\n        <tr><td>Shop_* / Item_* / Inventory</td><td>27</td><td>商店、物品类型、背包</td></tr>\n        <tr><td>Demo_*</td><td>19</td><td>输入录制与回放（调试、自动演示）</td></tr>\n        <tr><td>Encounter_* / Storage_* / BGM_*</td><td>各 14</td><td>遭遇战配置 / 四级存档 / 音乐播放</td></tr>\n        <tr><td>Dialog_* / TextTyper</td><td>8</td><td>对话框与打字机</td></tr>\n        <tr><td>Macro_*</td><td>11</td><td>全部枚举与常量（战斗、输入、存储键名、绘制深度…）</td></tr>\n        <tr><td>Anim / Input / Time / Camera / Fader 等</td><td>—</td><td>补间动画、输入映射、计时、镜头、淡入淡出等基础设施</td></tr>\n      </table>\n\n      <h4>物体层：继承 + User Event</h4>\n      <p>91 个物体里，先记住这几条继承链：</p>\n      <table class=\"pt\">\n        <tr><th>父物体</th><th>现成派生</th><th>怎么用</th></tr>\n        <tr><td>battle_enemy</td><td>battle_enemy_test</td><td>你的敌人把它设为 Parent，在 User Event 0~15 里写回合逻辑</td></tr>\n        <tr><td>battle_bullet</td><td>_bone / _bone_3d / _gb / _arrow</td><td>骨头、冲击波、箭矢都在这条链上，自定义弹幕同样继承它</td></tr>\n        <tr><td>battle_soul</td><td>red / blue / green / yellow / orange / aqua / purple</td><td>七种灵魂玩法，<code>Battle_SetSoul()</code> 一行切换</td></tr>\n        <tr><td>char_*</td><td>char_player / char_sans / char_save / char_sign</td><td>地图角色与交互物</td></tr>\n        <tr><td>trigger_*</td><td>trigger_warp / trigger_shop</td><td>碰撞即触发换图 / 进商店</td></tr>\n      </table>\n      <p>唯一例外是 <code>world</code>：没有父物体和精灵、persistent 常驻，是引擎的总控（详见「物体」页的 world）。</p>\n\n      <h4>数据层：四级存储</h4>\n      <p>所有持久化数据走 <code>Storage_*</code> 函数 + <code>FLAG_*</code> 键名宏（定义在 <code>Macro_Flag</code>），分四级：<b>Static</b>（存档点落盘的进度）、<b>Dynamic</b>（与存档槽绑定的动态数据）、<b>Info</b>（存档界面展示）、<b>Temp</b>（跨房间临时传递，不落盘）。</p>"},
+{
+  "h": "从一次发射到整轮弹幕",
+  "lead": "波浪骨和大风车各自包含一段实录和完整的事件代码。",
+  "body": "\n      <h4>选一篇单独练习</h4>\n      __ATTACKS__\n      <p>两个示例分别使用默认遭遇 0 的 <code>battle_enemy_test</code>。每篇都给出了自己的战斗框、计时和发射代码。切换示例时，替换上一次练习添加的事件代码。</p>\n      <h4>代码放在哪个事件里</h4>\n      <table class=\"pt\">\n        <tr><th>敌人事件</th><th>执行时机</th><th>用途</th></tr>\n        <tr><td>User Event 8</td><td>准备开始</td><td>替换创建 turn_test 的语句。用 Battle_SetTurnInfo 设置时长、中心和四边。</td></tr>\n        <tr><td>User Event 10</td><td>框就位后一次</td><td>给灵魂定位，清零计时器。</td></tr>\n        <tr><td>Step</td><td>每步</td><td>用 Battle_GetState() 检查 IN_TURN，按时间生成弹幕。</td></tr>\n        <tr><td>Draw End</td><td>普通绘制结束后</td><td>仅大风车使用，让血条和按钮显示在光束上方。</td></tr>\n      </table>\n      <h4>怎样读坐标和时间</h4>\n      <p>四边参数是从框中心到各边的距离。波浪骨左右各 224，上下各 90。大风车的四边都填 65，框内宽高各 130 像素。</p>\n      <p>默认每秒 60 帧。<code>Battle_GetTurnTime()</code> 读到的是剩余帧数。两篇示例都从 0 开始计时，按预定帧数发射，再把下一次发射时间往后推。</p>\n      <h4>骨头和龙骨炮的 type</h4>\n      <table class=\"pt\"><tr><th>type</th><th>颜色</th><th>触碰灵魂时</th></tr>__BONETYPES__</table>\n      <p>移动判定读取 <code>global.moving</code>。两篇示例都用 0，生成白色弹幕。</p>\n      <h4>排查回合问题</h4>\n      <p><b>回合一闪就结束</b>　检查 User Event 8 是否设置了 TIME，缺省值为 0。</p>\n      <p><b>回合迟迟不结束</b>　检查是否还创建了 turn_test。它继承的 battle_turn 在 User Event 2 会把倒计时设为 -1。</p>\n      <p><b>菜单文字盖住弹幕</b>　正常确认菜单后，<code>Battle_EndMenu()</code> 会清除两栏打字机。测试时直接跳到 TURN_PREPARATION 会跳过这一步。</p>"
+}];
 
 function renderTutorial(){
-  document.getElementById('crumb').innerHTML='教程';
+  document.getElementById('crumb').innerHTML=t('教程');
   const S=API.snippets||{};
-  let h='<h2 style="font-size:22px;font-weight:400;margin-bottom:14px">教程</h2>'+
+  let h='<h2 style="font-size:22px;font-weight:400;margin-bottom:14px">'+t('教程')+'</h2>'+
     '<p style="color:var(--tx2);font-size:14.5px;margin-bottom:0">'+
-    'UNDERTALE Engine Ultra 是基于 TML 的 <a href="https://github.com/TML233/UndertaleEngine" target="_blank" rel="noopener" style="color:var(--acc);text-decoration:none">UndertaleEngine</a> 改进扩展的开源 GameMaker 引擎，'+
-    '用于制作 Undertale 同人游戏。本教程讲清引擎的整体结构；各系统的具体写法见「示例」页，函数与物体细节见「函数」「物体」页。'+
-    '共 '+API.functions.length+' 个 API 条目、'+API.objects.length+' 个物体，均与引擎源码交叉核对过。</p>'+
+    t('UNDERTALE Engine Ultra 是基于 TML 的 {engine} 改进扩展的开源 GameMaker 引擎，用于制作 Undertale 同人游戏。下面介绍工程结构和弹幕回合的写法。共 {n} 个 API 条目、{o} 个物体，均与引擎源码交叉核对过。',{
+      engine:'<a href="https://github.com/TML233/UndertaleEngine" target="_blank" rel="noopener" style="color:var(--acc);text-decoration:none">UndertaleEngine</a>',
+      n:API.functions.length, o:API.objects.length
+    })+'</p>'+
+    attackLinks()+
     '<div class="chips">'+
-    '<a href="https://github.com/znm2500/Undertale-Engine-Ultra" target="_blank" rel="noopener"><b>GitHub 仓库</b> · 源码与下载</a>'+
-    '<a href="https://github.com/znm2500/Undertale-Engine-Ultra/issues" target="_blank" rel="noopener">反馈 Bug / 提建议</a>'+
-    '<span>QQ 交流群：<b style="color:var(--tx)">964060828</b></span>'+
-    '<a href="https://github.com/TML233/UndertaleEngine" target="_blank" rel="noopener">原版引擎 · TML UndertaleEngine</a>'+
+    '<a href="https://github.com/znm2500/Undertale-Engine-Ultra" target="_blank" rel="noopener"><b>'+t('GitHub 仓库')+'</b> · '+t('源码与下载')+'</a>'+
+    '<a href="https://github.com/znm2500/Undertale-Engine-Ultra/issues" target="_blank" rel="noopener">'+t('反馈 Bug / 提建议')+'</a>'+
+    '<span>'+t('QQ 交流群')+' · <b style="color:var(--tx)">964060828</b></span>'+
+    '<a href="https://github.com/TML233/UndertaleEngine" target="_blank" rel="noopener">'+t('原版引擎')+' · TML UndertaleEngine</a>'+
     '</div>'+
-    '<div class="tip" style="margin-top:18px"><b>三分钟跑起来：</b>① 安装 <a href="https://www.yoyogames.com/en/gamemaker" target="_blank" rel="noopener" style="color:var(--acc);text-decoration:none">GameMaker Studio 2</a>（v2022.x 或更高）→ '+
-    '② 从 <a href="https://github.com/znm2500/Undertale-Engine-Ultra" target="_blank" rel="noopener" style="color:var(--acc);text-decoration:none">GitHub 仓库</a> 克隆或下载本工程 → '+
-    '③ 在 IDE 中选择 Import Project，打开根目录的 <code>UNDERTALE Engine Ultra.yyp</code> → ④ 按 F5 编译运行。<br>'+
-    '遇到问题可以到 QQ 群 <b>964060828</b> 交流；明确的引擎 bug 请到 GitHub Issues 提 issue，附上复现步骤。各系统的实战写法都在「示例」页。</div>';
+    '<div class="tip" style="margin-top:18px"><b>'+t('三分钟跑起来')+'</b><br>'+
+    t('① 安装 {gm}（v2022.x 或更高）',{gm:'<a href="https://www.yoyogames.com/en/gamemaker" target="_blank" rel="noopener" style="color:var(--acc)">GameMaker Studio 2</a>'})+' → '+
+    t('② 从 {github} 克隆或下载本工程',{github:'<a href="https://github.com/znm2500/Undertale-Engine-Ultra" target="_blank" rel="noopener" style="color:var(--acc)">'+t('GitHub 仓库')+'</a>'})+' → '+
+    t('③ 在 IDE 中选择 Import Project，打开根目录的 {file} → ④ 按 F5 编译运行。',{file:'<code>UNDERTALE Engine Ultra.yyp</code>'})+'<br>'+
+    t('遇到问题可以到 QQ 群 <b>964060828</b> 交流。请在 GitHub Issues 报告引擎 bug 并附上复现步骤。各系统的实战写法都在「示例」页。')+'</div>';
 
-  TUT_SECTIONS.forEach(s=>{
-    let b = s.body;
+  sections.forEach(s=>{
+    let b = s.body.replace('__ATTACKS__', attackLinks());
     // 代码占位
     b = b.replace(/@@CODE@@([\s\S]*?)@@END@@/g, (m, src) => code(src));
     // snippet 占位
@@ -711,6 +806,7 @@ qEl.addEventListener('input',()=>{
 
   if(!k){
     if(wasSearching){
+      document.querySelectorAll('[data-exid],[data-exlv],[data-objg]').forEach(x=>x.style.display='');
       if(curView==='api') renderAPI();
       else if(curView==='objects') renderObjects();
       else if(curView==='examples') renderExamples();
@@ -757,12 +853,11 @@ qEl.addEventListener('input',()=>{
   });
   document.querySelectorAll('[data-exid]').forEach(x=>{
     if(x.dataset.exid==='all') return;
-    const e=(typeof EXAMPLES!=='undefined')&&EXAMPLES.find(y=>y.id===x.dataset.exid);
-    x.style.display=(e && (e.title+' '+e.scene+' '+e.level).toLowerCase().includes(k))?'':'none';
+    x.style.display=exampleIndex.get(x.dataset.exid).includes(k)?'':'none';
   });
   // 示例：先过滤单条，再收敛空分组；侧栏同步隐藏无命中的分级
   document.querySelectorAll('.sec.ex').forEach(c=>{
-    c.style.display=c.dataset.k.includes(k)?'':'none';
+    c.style.display=exampleIndex.get(c.dataset.example).includes(k)?'':'none';
   });
   document.querySelectorAll('.exgrp').forEach(g=>{
     const any=[...g.querySelectorAll('.sec.ex')].some(o=>o.style.display!=='none');
@@ -770,15 +865,40 @@ qEl.addEventListener('input',()=>{
   });
   document.querySelectorAll('[data-exlv]').forEach(x=>{
     if(x.dataset.exlv==='all') return;
-    const hit=EXAMPLES.some(e=>e.level===x.dataset.exlv &&
-      (e.title+' '+e.scene+' '+e.level).toLowerCase().includes(k));
+    const hit=EXAMPLES.some(e=>e.level===x.dataset.exlv && exampleIndex.get(e.id).includes(k));
     x.style.display=hit?'':'none';
   });
 });
 
 /* ===================== 启动 ===================== */
-buildNav();
-renderTutorial();
+setLanguage(initialLanguage());
+language.addEventListener('change',()=>{
+  const code=language.value;
+  try{window.localStorage.setItem(languageKey,code);}catch{}
+  const collapsed=[...document.querySelectorAll('[data-grp]:not(.open)')].map(g=>g.dataset.grp);
+  const expanded=[...document.querySelectorAll('#apilist .api.open .fx')].map(el=>el.textContent);
+  setLanguage(code);
+  document.querySelectorAll('[data-grp]').forEach(g=>g.classList.toggle('open',!collapsed.includes(g.dataset.grp)));
+  switchView(curView);
+  document.querySelectorAll('[data-cat]').forEach(x=>x.classList.toggle('on',x.dataset.cat===curCat));
+  document.querySelectorAll('[data-objg]').forEach(x=>x.classList.toggle('on',x.dataset.objg===curObj));
+  document.querySelectorAll('[data-exid]').forEach(x=>x.classList.toggle('on',x.dataset.exid===(curEx||'all')));
+  if(lastKey){
+    lastKey='';
+    qEl.dispatchEvent(new Event('input'));
+  }else if(expanded.length){
+    document.querySelectorAll('#apilist .api').forEach(card=>{
+      if(expanded.includes(card.querySelector('.fx').textContent)) card.classList.add('open');
+    });
+  }
+});
+function openLinkedExample(){
+  const id=window.location.hash.slice(1);
+  if(exampleIndex.has(id)) pickEx(id);
+  else switchView('tutorial');
+}
+window.addEventListener('hashchange',openLinkedExample);
+openLinkedExample();
 </script>
 </body>
 </html>

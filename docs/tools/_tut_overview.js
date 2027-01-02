@@ -15,7 +15,7 @@ const OVERVIEW = {
   lead: '先花三分钟认识项目里有什么、代码怎么组织，后面的教程都会用到这些概念。',
   body: `
       <h4>这是什么</h4>
-      <p>UNDERTALE Engine Ultra 是用 GameMaker Studio 2 制作的 Undertale 同人游戏引擎（当前 <code>ENGINE_VERSION v2.0.1</code>，60 帧），基于 TML 的 UndertaleEngine 改进扩展。打开工程根目录的 <code>UNDERTALE Engine Ultra.yyp</code> 按 F5 即可运行：Logo → 主菜单 → 示例地图 <code>room_area_0</code>，直接就能体验完整的地图、对话与战斗流程。</p>
+      <p>UNDERTALE Engine Ultra 是用 GameMaker Studio 2 制作的 Undertale 同人游戏引擎（当前 <code>ENGINE_VERSION v2.1.0</code>，60 帧），基于 TML 的 UndertaleEngine 改进扩展。打开工程根目录的 <code>UNDERTALE Engine Ultra.yyp</code> 按 F5 即可运行：Logo → 主菜单 → 示例地图 <code>room_area_0</code>，直接就能体验完整的地图、对话与战斗流程。</p>
 
       <h4>项目里有什么</h4>
       <table class="pt">
@@ -23,7 +23,7 @@ const OVERVIEW = {
         <tr><td>scripts/</td><td>301 个模块</td><td>引擎全部函数，命名前缀即模块名</td></tr>
         <tr><td>objects/</td><td>91 个物体</td><td>战斗、角色、商店、UI 等实体</td></tr>
         <tr><td>rooms/</td><td>8 个房间</td><td>初始化、Logo、主菜单、示例地图、战斗、商店、设置、游戏结束</td></tr>
-        <tr><td>sprites/ · sounds/</td><td>91 · 38</td><td>贴图与音频资源</td></tr>
+        <tr><td>sprites/ · sounds/</td><td>92 · 38</td><td>贴图与音频资源</td></tr>
       </table>
 
       <h4>脚本层：调函数就够了</h4>
@@ -44,7 +44,7 @@ const OVERVIEW = {
       <p>91 个物体里，先记住这几条继承链：</p>
       <table class="pt">
         <tr><th>父物体</th><th>现成派生</th><th>怎么用</th></tr>
-        <tr><td>battle_enemy</td><td>battle_enemy_test</td><td>你的敌人把它设为 Parent，在 User Event 10~23 里写回合逻辑</td></tr>
+        <tr><td>battle_enemy</td><td>battle_enemy_test</td><td>你的敌人把它设为 Parent，在 User Event 0~15 里写回合逻辑</td></tr>
         <tr><td>battle_bullet</td><td>_bone / _bone_3d / _gb / _arrow</td><td>骨头、冲击波、箭矢都在这条链上，自定义弹幕同样继承它</td></tr>
         <tr><td>battle_soul</td><td>red / blue / green / yellow / orange / aqua / purple</td><td>七种灵魂玩法，<code>Battle_SetSoul()</code> 一行切换</td></tr>
         <tr><td>char_*</td><td>char_player / char_sans / char_save / char_sign</td><td>地图角色与交互物</td></tr>
